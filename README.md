@@ -142,7 +142,7 @@ https://www.yuque.com/gc-starter/dataroom-plus/start
 [版本区别、功能变更、安全变更日志](CHANGELOG.md)
 
 ## 托管平台
-[码云](https://gitee.com/gcpaas/DataRoom)、[GitHub](https://github.com/gcpaas/DataRoom)、[AtomGit](https://atomgit.com/gcpaas/DataRoom)
+[码云](https://gitee.com/gcpaas/DataRoom)、[AtomGit](https://atomgit.com/gcpaas/DataRoom)、[红山开源](https://osredm.com/gcpaas/DataRoom)、[确实开源](https://www.gitlink.org.cn/gcpaas/DataRoom)、[GitHub](https://github.com/gcpaas/DataRoom)
 
 ## QQ群
 > 关于使用手册、文档密码、部署包、使用等问题可以加以下QQ群，看群公告，若群人数满了可加其他群，群验证密码：DataRoom是一个页面设计器
