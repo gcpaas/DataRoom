@@ -120,7 +120,7 @@ dataroom:
     readTimeout: 5s
   jwt:
     issuer: dataRoom
-    secret: 8cgZ3e8BGbj+GDyZW2vs4A5/qmDfshHLEm6FrciK3eI=
+    secret: ${DATAROOM_JWT_SECRET:}
     expiration: 36000
     tokenKey: dataRoomToken
     alg: HS256

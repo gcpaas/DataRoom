@@ -115,10 +115,20 @@
 ## docker体验
 访问地址、用户名、密码等参考用户手册说明，仅支持 linux/arm64 架构
 
+启动前用密码学安全的随机数生成器生成 32 字节的 JWT 签名密钥，转为标准 Base64 后保存到仓库外。重建容器时继续使用同一个文件。更换密钥后，用户需要重新登录。
+
+```shell
+jwt_env_file="$HOME/.config/dataroom/jwt.env"
+mkdir -p "$(dirname "$jwt_env_file")"
+if [ ! -e "$jwt_env_file" ]; then
+  (umask 077; jwt_secret=$(openssl rand -base64 32) && printf 'DATAROOM_JWT_SECRET=%s\n' "$jwt_secret" > "$jwt_env_file")
+fi
+```
+
 #### 方式1: 基础模式
 支持MCP对接但不支持内置Agent
 ```shell
-docker run -d --name dataroom -p 8081:8081 gcpaas/dataroom:latest
+docker run -d --name dataroom -p 8081:8081 --env-file "$jwt_env_file" gcpaas/dataroom:latest
 ```
 #### 方式2: Agent模式
 支持MCP对接，且启动内置Agent能力
@@ -126,12 +136,28 @@ docker run -d --name dataroom -p 8081:8081 gcpaas/dataroom:latest
 docker run -d \
   --name dataroom \
   -p 8081:8081 \
+  --env-file "$jwt_env_file" \
   -e DATAROOM_MODEL_PROVIDER=模型提供商,可选值: openai/dashscope \
   -e DATAROOM_MODEL_NAME=模型名称,如: gpt-6-astra \
   -e DATAROOM_MODEL_TOKEN=模型令牌 \
   -e DATAROOM_MODEL_URL=模型地址,如:https://api.openai.com/v1 \
   gcpaas/dataroom:latest
 ```
+
+### ZIP 或直接运行 JAR
+
+解压发布包后，在运行 `startup.sh`、`startup.bat` 或 `java -jar dataRoomServer.jar` 前，先向启动进程提供 `DATAROOM_JWT_SECRET`。Linux 可在解压后的 `dataRoom` 目录下加载上面生成的环境文件并启动：
+
+```shell
+(
+  set -a
+  . "$HOME/.config/dataroom/jwt.env"
+  set +a
+  ./startup.sh
+)
+```
+
+Windows 请在运行 `startup.bat` 的终端或服务环境中设置同名变量。启动脚本以后台方式运行，密钥缺失或校验失败时，请查看解压目录下的 `logs/`，或用同一环境在前台运行 `java -jar dataRoomServer.jar` 查看启动错误。
 
 ## 用户手册
 > 手册密码请加下方QQ群，看群公告
