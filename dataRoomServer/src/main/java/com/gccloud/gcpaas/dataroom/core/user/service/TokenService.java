@@ -32,10 +32,36 @@ public class TokenService {
 
     @PostConstruct
     public void init() {
+        validateSigningSecret();
         TOKEN_CACHE = Caffeine.newBuilder()
                 .expireAfterWrite(dataRoomConfig.getJwt().getExpiration() + 60, TimeUnit.SECONDS)
                 .maximumSize(1000)
                 .build();
+    }
+
+    private void validateSigningSecret() {
+        Jwt jwtConfig = dataRoomConfig.getJwt();
+        String secret = jwtConfig.getSecret();
+        if (StringUtils.isBlank(secret)) {
+            throw new IllegalStateException("Set DATAROOM_JWT_SECRET to a Base64-encoded JWT signing key.");
+        }
+        SignatureAlgorithm algorithm = SignatureAlgorithm.forName(jwtConfig.getAlg());
+        if (!algorithm.isHmac()) {
+            throw new IllegalStateException("dataroom.jwt.alg must be an HMAC signing algorithm.");
+        }
+        byte[] decoded;
+        try {
+            decoded = Base64.getDecoder().decode(secret);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalStateException("DATAROOM_JWT_SECRET must use standard Base64 encoding.");
+        }
+        if (decoded.length < algorithm.getMinKeyLength() / Byte.SIZE) {
+            throw new IllegalStateException("DATAROOM_JWT_SECRET is too short for the configured JWT signing algorithm.");
+        }
+        // Reject an obviously invalid key in which every byte has the same value.
+        if (Arrays.equals(decoded, 0, decoded.length - 1, decoded, 1, decoded.length)) {
+            throw new IllegalStateException("DATAROOM_JWT_SECRET must contain cryptographically random bytes.");
+        }
     }
 
     /**
