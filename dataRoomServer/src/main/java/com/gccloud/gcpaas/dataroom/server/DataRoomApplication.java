@@ -28,8 +28,8 @@ public class DataRoomApplication {
             throw new IllegalStateException("生成 RSA 密钥对失败");
         }
         String secret = Base64.getEncoder().encodeToString(Jwts.SIG.HS512.key().build().getEncoded());
-        System.out.println("DATAROOM_RSA_PUBLIC_KEY=" + rsa.getPublicKey());
-        System.out.println("DATAROOM_RSA_PRIVATE_KEY=" + rsa.getPrivateKey());
-        System.out.println("DATAROOM_JWT_SECRET=" + secret);
+        System.out.println("DATAROOM_RSA_PUBLIC_KEY=\n" + rsa.getPublicKey()+"\n");
+        System.out.println("DATAROOM_RSA_PRIVATE_KEY=\n" + rsa.getPrivateKey()+"\n");
+        System.out.println("DATAROOM_JWT_SECRET=\n" + secret);
     }
 }
