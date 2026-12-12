@@ -1,9 +1,9 @@
 spring:
   datasource:
     type: com.zaxxer.hikari.HikariDataSource
-    url: jdbc:postgresql://127.0.0.1:5432/dataroom?currentSchema=public&rewriteBatchedStatements=true
-    username: root
-    password: 123456
+    url: ${DATAROOM_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/dataroom?currentSchema=public&rewriteBatchedStatements=true}
+    username: ${DATAROOM_DATASOURCE_USERNAME:root}
+    password: ${DATAROOM_DATASOURCE_PASSWORD:xiaoka}
 
 dataroom:
   # Agent接入

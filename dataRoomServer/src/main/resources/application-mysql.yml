@@ -1,9 +1,9 @@
 spring:
   datasource:
     type: com.zaxxer.hikari.HikariDataSource
-    url: jdbc:mysql://127.0.0.1:3306/dataroom?allowMultiQueries=true&useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
-    username: root
-    password: xiaoka
+    url: ${DATAROOM_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/dataroom?allowMultiQueries=true&useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai}
+    username: ${DATAROOM_DATASOURCE_USERNAME:root}
+    password: ${DATAROOM_DATASOURCE_PASSWORD:xiaoka}
 
 dataroom:
   # Agent接入
