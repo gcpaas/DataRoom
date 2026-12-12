@@ -19,7 +19,7 @@ import com.gccloud.gcpaas.dataroom.core.dataset.bean.JsonDataset;
 import com.gccloud.gcpaas.dataroom.core.entity.DatasetEntity;
 import com.gccloud.gcpaas.dataroom.core.exception.DataRoomException;
 import com.gccloud.gcpaas.dataroom.core.mapper.DatasetMapper;
-import com.gccloud.gcpaas.dataroom.core.mcp.SchemaInlineToolCallback;
+import com.gccloud.gcpaas.dataroom.core.mcp.McpToolBinding;
 import com.gccloud.gcpaas.dataroom.core.mcp.ToolSchemaInlineSupport;
 import io.swagger.v3.oas.annotations.Operation;
 import org.junit.jupiter.api.BeforeAll;
@@ -31,9 +31,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
-import org.springframework.ai.tool.ToolCallback;
-import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.ai.tool.method.MethodToolCallbackProvider;
+import io.agentscope.core.tool.Tool;
 import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
@@ -112,7 +110,7 @@ class DatasetMcpToolTest {
 
     @Test
     void updateMcpSchemaKeepsOptionalIdAndRequiresCode() throws Exception {
-        JsonNode schema = objectMapper.readTree(toolCallback("updateDataset").getToolDefinition().inputSchema());
+        JsonNode schema = objectMapper.readTree(objectMapper.valueToTree(toolCallback("updateDataset").tool().inputSchema()).toString());
         JsonNode entity = schema.path("properties").path("datasetEntity");
 
         assertTrue(entity.path("properties").isObject());
@@ -126,14 +124,12 @@ class DatasetMcpToolTest {
 
     @Test
     void insertMcpSchemaKeepsExistingIdAndRequiredFields() throws Exception {
-        ToolCallback raw = Arrays.stream(MethodToolCallbackProvider.builder().toolObjects(controller)
-                        .build().getToolCallbacks())
-                .filter(callback -> "insertDataset".equals(callback.getToolDefinition().name()))
+        McpToolBinding raw = McpToolBinding.from(controller).stream()
+                .filter(callback -> "insertDataset".equals(callback.tool().name()))
                 .findFirst().orElseThrow();
         JsonNode original = objectMapper.readTree(ToolSchemaInlineSupport.inlineRefs(
-                raw.getToolDefinition().inputSchema()));
-        JsonNode normalized = objectMapper.readTree(new SchemaInlineToolCallback(raw)
-                .getToolDefinition().inputSchema());
+                raw.rawSchema()));
+        JsonNode normalized = objectMapper.readTree(objectMapper.valueToTree(raw.tool().inputSchema()).toString());
         JsonNode originalEntity = original.path("properties").path("datasetEntity");
         JsonNode normalizedEntity = normalized.path("properties").path("datasetEntity");
 
@@ -347,10 +343,9 @@ class DatasetMcpToolTest {
     void insertMcpCallbackSerializesGeneratedCode(DatasetType type) throws Exception {
         stubSuccessfulInsert();
         ObjectNode request = requestJson(type, null, FORGED_CODE);
-        ToolCallback callback = toolCallback("insertDataset");
+        McpToolBinding callback = toolCallback("insertDataset");
 
-        String result = callback.call(objectMapper.createObjectNode()
-                .set("datasetEntity", request).toString());
+        String result = callback.call(Map.of("datasetEntity", request));
 
         ArgumentCaptor<DatasetEntity> captor = ArgumentCaptor.forClass(DatasetEntity.class);
         verify(datasetMapper).insert(captor.capture());
@@ -362,7 +357,7 @@ class DatasetMcpToolTest {
             assertEquals(null, captor.getValue().getDataset(), "目录不需要数据集配置");
         }
         assertGeneratedCode(serializedResponseData(result), captor.getValue());
-        assertReturnsCodeDescription(callback.getToolDefinition().description());
+        assertReturnsCodeDescription(callback.tool().description());
         verifyNoMoreInteractions(datasetMapper);
     }
 
@@ -371,13 +366,12 @@ class DatasetMcpToolTest {
             "DIRECTORY,", "DIRECTORY, dataset-forged-id", "DIRECTORY, dataset-primary-key"})
     void updateMcpCallbackSerializesStoredCode(DatasetType type, String suppliedId) throws Exception {
         stubSuccessfulUpdate(type);
-        ToolCallback callback = toolCallback("updateDataset");
+        McpToolBinding callback = toolCallback("updateDataset");
 
-        String result = callback.call(objectMapper.createObjectNode()
-                .set("datasetEntity", requestJson(type, suppliedId, REAL_CODE)).toString());
+        String result = callback.call(Map.of("datasetEntity", requestJson(type, suppliedId, REAL_CODE)));
 
         assertEquals(REAL_CODE, serializedResponseData(result));
-        assertReturnsCodeDescription(callback.getToolDefinition().description());
+        assertReturnsCodeDescription(callback.tool().description());
         verifyUpdatedRecord(type);
     }
 
@@ -531,10 +525,9 @@ class DatasetMcpToolTest {
         return request;
     }
 
-    private ToolCallback toolCallback(String name) {
-        return Arrays.stream(MethodToolCallbackProvider.builder().toolObjects(controller).build().getToolCallbacks())
-                .filter(callback -> name.equals(callback.getToolDefinition().name()))
-                .map(SchemaInlineToolCallback::new)
+    private McpToolBinding toolCallback(String name) {
+        return McpToolBinding.from(controller).stream()
+                .filter(callback -> name.equals(callback.tool().name()))
                 .findFirst().orElseThrow();
     }
 

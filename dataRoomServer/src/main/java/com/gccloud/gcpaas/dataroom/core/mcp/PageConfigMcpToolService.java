@@ -5,13 +5,13 @@ import com.gccloud.gcpaas.dataroom.core.mcp.bean.ComponentConfig;
 import com.gccloud.gcpaas.dataroom.core.mcp.service.ComponentConfigResourceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.ai.tool.annotation.Tool;
+import io.agentscope.core.tool.Tool;
 import org.springframework.stereotype.Component;
 
 /**
  * 页面配置 MCP 工具。
  * <p>
- * 向 Spring AI 暴露页面和大屏基础配置查询能力，供客户端获取页面初始化所需的
+ * 向 MCP 客户端暴露页面和大屏基础配置查询能力，供客户端获取页面初始化所需的
  * 扁平化配置字段说明。
  */
 @Tag(name = "页面配置MCP")

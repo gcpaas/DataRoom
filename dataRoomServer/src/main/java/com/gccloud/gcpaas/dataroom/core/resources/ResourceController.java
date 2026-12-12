@@ -29,8 +29,8 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.shiro.authz.annotation.RequiresRoles;
-import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.ai.tool.annotation.ToolParam;
+import io.agentscope.core.tool.Tool;
+import io.agentscope.core.tool.ToolParam;
 import org.springframework.beans.BeanUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -269,9 +269,9 @@ public class ResourceController {
     @Tool(name = "insertResourceDirectory", description = "新增素材库目录，返回目录ID（响应data字段），" +
             "该ID可作为上传素材或创建子目录时的parentCode；目录不存储文件")
     public Resp<String> insertResourceDirectory(
-            @ToolParam(description = "目录名称", required = true) String name,
-            @ToolParam(description = "上级目录编码，根目录传root，不传默认root", required = false) String parentCode,
-            @ToolParam(description = "备注", required = false) String remark) {
+            @ToolParam(name = "name", description = "目录名称", required = true) String name,
+            @ToolParam(name = "parentCode", description = "上级目录编码，根目录传root，不传默认root", required = false) String parentCode,
+            @ToolParam(name = "remark", description = "备注", required = false) String remark) {
         Assert.hasText(name, "目录名称不能为空");
         ResourceEntity resourceEntity = new ResourceEntity();
         resourceEntity.setName(name);

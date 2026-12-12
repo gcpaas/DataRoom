@@ -7,17 +7,15 @@ import com.gccloud.gcpaas.dataroom.core.entity.BaseEntity;
 import com.gccloud.gcpaas.dataroom.core.entity.DatasetEntity;
 import com.gccloud.gcpaas.dataroom.core.entity.PageEntity;
 import com.gccloud.gcpaas.dataroom.core.entity.PageStageEntity;
-import org.springframework.ai.util.json.schema.JsonSchemaGenerator;
+import com.gccloud.gcpaas.dataroom.core.mcp.McpToolSchema;
 import com.gccloud.gcpaas.dataroom.core.dataset.DatasetController;
 import com.gccloud.gcpaas.dataroom.core.constant.DatasetType;
-import com.gccloud.gcpaas.dataroom.core.mcp.SchemaInlineToolCallback;
+import com.gccloud.gcpaas.dataroom.core.mcp.McpToolBinding;
 import com.gccloud.gcpaas.dataroom.core.mcp.ToolSchemaInlineSupport;
 import com.gccloud.gcpaas.dataroom.core.page.PageController;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.ai.tool.ToolCallback;
-import org.springframework.ai.tool.method.MethodToolCallbackProvider;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -42,16 +40,13 @@ class McpToolSchemaContractTest {
 
     @Test
     void mcpToolSchemasDoNotContainRefs() {
-        ToolCallback[] callbacks = MethodToolCallbackProvider.builder()
-                .toolObjects(new DatasetController(), new PageController())
-                .build()
-                .getToolCallbacks();
-        assertTrue(callbacks.length > 0, "应存在MCP工具");
-        for (ToolCallback callback : callbacks) {
-            String schema = new SchemaInlineToolCallback(callback).getToolDefinition().inputSchema();
-            assertNotNull(schema, callback.getToolDefinition().name() + " schema 为空");
-            assertFalse(schema.contains("$ref"), callback.getToolDefinition().name() + " 的 schema 仍包含 $ref");
-            assertFalse(schema.contains("$defs"), callback.getToolDefinition().name() + " 的 schema 仍包含 $defs");
+        List<McpToolBinding> callbacks = McpToolBinding.from(new DatasetController(), new PageController());
+        assertTrue(callbacks.size() > 0, "应存在MCP工具");
+        for (McpToolBinding callback : callbacks) {
+            String schema = MAPPER.valueToTree(callback.tool().inputSchema()).toString();
+            assertNotNull(schema, callback.tool().name() + " schema 为空");
+            assertFalse(schema.contains("$ref"), callback.tool().name() + " 的 schema 仍包含 $ref");
+            assertFalse(schema.contains("$defs"), callback.tool().name() + " 的 schema 仍包含 $defs");
         }
     }
 
@@ -155,15 +150,13 @@ class McpToolSchemaContractTest {
     @ParameterizedTest
     @ValueSource(strings = {"insertDataset", "updateDataset", "newPage", "updatePageConfig"})
     void normalizationOnlyChangesTopLevelRequiredDescriptionsAndDatasetEnum(String toolName) throws Exception {
-        ToolCallback original = Arrays.stream(MethodToolCallbackProvider.builder()
-                        .toolObjects(new DatasetController(), new PageController()).build().getToolCallbacks())
-                .filter(callback -> toolName.equals(callback.getToolDefinition().name()))
+        McpToolBinding original = McpToolBinding.from(new DatasetController(), new PageController()).stream()
+                .filter(callback -> toolName.equals(callback.tool().name()))
                 .findFirst().orElseThrow();
         JsonNode expected = MAPPER.readTree(ToolSchemaInlineSupport.inlineRefs(
-                original.getToolDefinition().inputSchema()));
+                original.rawSchema()));
         ObjectNode expectedEntity = (ObjectNode) expected.path("properties").path(PARAMETERS.get(toolName));
-        SchemaInlineToolCallback wrapped = new SchemaInlineToolCallback(original);
-        JsonNode actual = MAPPER.readTree(wrapped.getToolDefinition().inputSchema());
+        JsonNode actual = MAPPER.valueToTree(original.tool().inputSchema());
         ObjectNode actualEntity = (ObjectNode) actual.path("properties").path(PARAMETERS.get(toolName));
         if ("datasetEntity".equals(PARAMETERS.get(toolName))) {
             ((ObjectNode) expectedEntity.path("properties").path("datasetType")).set("enum",
@@ -177,20 +170,18 @@ class McpToolSchemaContractTest {
             ((ObjectNode) actualEntity.path("properties").path(field)).remove("description");
         }
         assertEquals(expected, actual);
-        assertEquals(original.getToolDefinition().description(), wrapped.getToolDefinition().description());
-        assertEquals(original.getToolMetadata(), wrapped.getToolMetadata());
     }
 
     @Test
     void toolParamOverridesSchemaAutoRequiredWithoutRelaxingSharedBaseEntity() throws Exception {
-        JsonNode dataset = MAPPER.readTree(JsonSchemaGenerator.generateForType(DatasetEntity.class));
+        JsonNode dataset = MAPPER.readTree(McpToolSchema.generateForType(DatasetEntity.class));
         assertFalse(requiredFields(dataset).contains("code"));
         assertFalse(requiredFields(dataset).contains("dataset"));
         assertTrue(dataset.path("properties").path("code").path("description").asText().contains("新增时可省略"));
         for (Class<?> type : List.of(BaseEntity.class, DatasetEntity.class, PageEntity.class, PageStageEntity.class)) {
-            JsonNode raw = MAPPER.readTree(JsonSchemaGenerator.generateForType(type));
+            JsonNode raw = MAPPER.readTree(McpToolSchema.generateForType(type));
             assertTrue(requiredFields(raw).containsAll(SERVER_FIELDS), "共享基类必填声明不变：" + type);
-            String schema = JsonSchemaGenerator.generateForType(type);
+            String schema = McpToolSchema.generateForType(type);
             assertEquals(MAPPER.readTree(ToolSchemaInlineSupport.inlineRefs(schema)),
                     MAPPER.readTree(ToolSchemaInlineSupport.normalizeInputSchema("otherEntityTool", schema)));
         }
@@ -260,13 +251,10 @@ class McpToolSchemaContractTest {
     }
 
     private String toolSchema(String toolName) {
-        ToolCallback[] callbacks = MethodToolCallbackProvider.builder()
-                .toolObjects(new DatasetController(), new PageController())
-                .build()
-                .getToolCallbacks();
-        for (ToolCallback callback : callbacks) {
-            if (toolName.equals(callback.getToolDefinition().name())) {
-                return new SchemaInlineToolCallback(callback).getToolDefinition().inputSchema();
+        List<McpToolBinding> callbacks = McpToolBinding.from(new DatasetController(), new PageController());
+        for (McpToolBinding callback : callbacks) {
+            if (toolName.equals(callback.tool().name())) {
+                return MAPPER.valueToTree(callback.tool().inputSchema()).toString();
             }
         }
         return null;

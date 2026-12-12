@@ -105,6 +105,8 @@
 ![开放API.png](doc/image/%E5%BC%80%E6%94%BEAPI.png)
 
 ### AI生成接入&MCP
+
+内置 Agent 和对外 MCP 服务共用官方 MCP Java SDK `0.17.2`，不依赖 Spring AI。客户端使用 Streamable HTTP 连接 `<context-path>/mcp`（默认 `/dataRoom/mcp`），通过 `Authorization: Bearer <MCP令牌>` 认证。服务端只注册 `DataRoomMcpConfiguration` 显式列出的业务 Bean 上的 `io.agentscope.core.tool.Tool` 方法；工具调用经过 Spring 代理，沿用原有角色和审计规则。
 > 独立MCP令牌认证，通过MCP协议接入WorkBuddy、Qoder、TRAE、Codex、Claude等智能体工具
 
 ![AI生成接入.png](doc/image/AI%E7%94%9F%E6%88%90%E6%8E%A5%E5%85%A5.png)

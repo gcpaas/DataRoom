@@ -17,7 +17,7 @@ import java.util.Map;
 /**
  * MCP 工具 inputSchema 的 $ref 内联支持。
  *
- * <p>Spring AI 基于 victools 生成的工具 schema 中，多态类型（如 BaseDataset/BasePageConfig）
+ * <p>基于 Victools 生成的工具 schema 中，多态类型（如 BaseDataset/BasePageConfig）
  * 会产生 $defs + $ref（且 $defs 位于参数节点内、$ref 却指向根部，属于悬空引用），
  * 部分 MCP 客户端（AgentScope 等）不做引用解析，直接报错。这里在注册前把引用展开为内联定义。
  */
@@ -34,7 +34,7 @@ public final class ToolSchemaInlineSupport {
 
     /**
      * 规范化对外 MCP 契约，不改变回调入参转换、REST 或数据库枚举值。
-     * Spring AI 当前生成的 DatasetType 枚举使用 name()，需要对齐既有 @JsonValue 值。
+     * Victools 当前生成的 DatasetType 枚举使用 name()，需要对齐既有 @JsonValue 值。
      */
     public static String normalizeInputSchema(String toolName, String inputSchema) {
         String schema = inlineRefs(inputSchema);

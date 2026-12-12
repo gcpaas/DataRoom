@@ -8,7 +8,7 @@ import com.gccloud.gcpaas.dataroom.core.mcp.bean.ComponentDatasetField;
 import com.gccloud.gcpaas.dataroom.core.mcp.bean.ComponentSummary;
 import com.gccloud.gcpaas.dataroom.core.mcp.service.ComponentConfigResourceService;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.tool.annotation.Tool;
+import io.agentscope.core.tool.Tool;
 
 import java.lang.reflect.Method;
 import java.util.List;

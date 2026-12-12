@@ -6,7 +6,7 @@ import com.gccloud.gcpaas.dataroom.core.mcp.bean.ComponentSummary;
 import com.gccloud.gcpaas.dataroom.core.mcp.service.ComponentConfigResourceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.ai.tool.annotation.Tool;
+import io.agentscope.core.tool.Tool;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * 组件配置 MCP 工具。
  * <p>
- * 向 Spring AI 暴露组件列表查询和组件配置查询能力，供客户端按组件名称获取
+ * 向 MCP 客户端暴露组件列表查询和组件配置查询能力，供客户端按组件名称获取
  * 前端可视化组件的初始化配置字段说明。
  */
 @Tag(name = "组件配置MCP")
