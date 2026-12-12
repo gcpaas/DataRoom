@@ -15,6 +15,7 @@
     <packaging>pom</packaging>
     <modules>
         <module>dataRoom-script-api</module>
+        <module>dataRoom-agentscope-core</module>
         <module>dataRoomServer</module>
     </modules>
 
