@@ -64,20 +64,20 @@ const removeHeader = (index: number) => {
   httpConfig.value.headerList?.splice(index, 1)
 }
 
-const encryptHeader = (header: KeyVal): KeyVal => {
+const encryptHeader = async (header: KeyVal): Promise<KeyVal> => {
   if (header.encrypted && header.val && header.val !== '******') {
     return {
       ...header,
-      val: encryptByRsa(header.val),
+      val: await encryptByRsa(header.val),
     }
   }
   return { ...header }
 }
 
-const getEncryptedData = (): DataSourceEntity => {
+const getEncryptedData = async (): Promise<DataSourceEntity> => {
   const dataSource: HttpDataSource = {
     ...httpConfig.value,
-    headerList: (httpConfig.value.headerList || []).map(encryptHeader),
+    headerList: await Promise.all((httpConfig.value.headerList || []).map(encryptHeader)),
   }
   return {
     ...formData,

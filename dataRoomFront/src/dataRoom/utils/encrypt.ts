@@ -1,21 +1,11 @@
-/**
- * RSA加密工具
- */
 import JSEncrypt from 'jsencrypt'
+import { usePublicKeyStore } from '../stores/publicKey'
 
-// RSA公钥 (从环境变量获取)
-const PUBLIC_KEY = import.meta.env.VITE_RSA_PUBLIC_KEY || ''
-
-/**
- * RSA加密
- * @param text 待加密文本
- * @returns 加密后的文本，失败返回空字符串
- */
-export const encryptByRsa = (text: string): string => {
+export async function encryptByRsa(text: string): Promise<string> {
   if (!text) return ''
-  
-  const encrypt = new JSEncrypt()
-  encrypt.setPublicKey(PUBLIC_KEY)
-  const encrypted = encrypt.encrypt(text)
-  return encrypted || ''
+  const rsa = new JSEncrypt()
+  rsa.setPublicKey(await usePublicKeyStore().getPublicKey())
+  const ciphertext = rsa.encrypt(text)
+  if (!ciphertext) throw new Error('RSA 加密失败，请检查输入或刷新后重试')
+  return ciphertext
 }

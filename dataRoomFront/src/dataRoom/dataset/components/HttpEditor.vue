@@ -116,18 +116,14 @@ const resetFields = () => {
 /**
  * 获取数据
  */
-const getData = (): DatasetEntity => {
-  return buildEncryptedDatasetEntity()
-}
-
-const buildEncryptedDatasetEntity = (): DatasetEntity => {
+const getData = async (): Promise<DatasetEntity> => {
   const dataset = isHttpDataset(formData.dataset)
     ? {
         ...formData.dataset,
-        headerList: (formData.dataset.headerList || []).map(header => ({
+        headerList: await Promise.all((formData.dataset.headerList || []).map(async header => ({
           ...header,
-          val: header.encrypted && header.val && header.val !== '******' ? encryptByRsa(header.val) : header.val
-        }))
+          val: header.encrypted && header.val && header.val !== '******' ? await encryptByRsa(header.val) : header.val
+        })))
       }
     : formData.dataset
   return {
@@ -166,7 +162,7 @@ const test = async () => {
     }
 
     // 调用测试接口
-    const res = await datasetApi.test({ dataset: buildEncryptedDatasetEntity() })
+    const res = await datasetApi.test({ dataset: await getData() })
     previewData.value = res.data
     if (res.outputList && res.outputList.length > 0) {
       // 保存现有的用户配置

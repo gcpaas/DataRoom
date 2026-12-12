@@ -128,7 +128,7 @@ const handleConfirm = async () => {
     loading.value = true
     const submitData: UserDTO = { ...formData }
     if (formData.password) {
-      const encryptedPassword = encryptByRsa(formData.password)
+      const encryptedPassword = await encryptByRsa(formData.password)
       if (!encryptedPassword) {
         ElMessage.error('密码加密失败,请重试')
         loading.value = false

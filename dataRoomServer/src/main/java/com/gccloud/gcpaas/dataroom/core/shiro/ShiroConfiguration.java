@@ -83,6 +83,7 @@ public class ShiroConfiguration {
         filterMap.put("/dataRoom/captcha/**", STATELESS_ANON);
         filterMap.put("/dataRoom/user/login", STATELESS_ANON);
         filterMap.put("/dataRoom/user/login/**", STATELESS_ANON);
+        filterMap.put("/dataRoom/sys/publicKey", STATELESS_ANON);
         filterMap.put("/cas/login", STATELESS_ANON);
 
         filterMap.put("/webjars/swagger-ui/**", STATELESS_OAUTH);

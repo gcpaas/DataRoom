@@ -6,12 +6,17 @@ import com.gccloud.gcpaas.dataroom.core.entity.OperationLogEntity;
 import com.gccloud.gcpaas.dataroom.core.operationlog.dto.OperationLogQueryDTO;
 import com.gccloud.gcpaas.dataroom.core.operationlog.service.OperationLogService;
 import com.gccloud.gcpaas.dataroom.server.DataRoomApplication;
+import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 
@@ -26,6 +31,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
         }
 )
 class OperationLogServicePaginationTest {
+
+    @DynamicPropertySource
+    static void signingKey(DynamicPropertyRegistry registry) {
+        String secret = Base64.getEncoder().encodeToString(Jwts.SIG.HS256.key().build().getEncoded());
+        registry.add("dataroom.jwt.secret", () -> secret);
+    }
 
     @Autowired
     private OperationLogService operationLogService;

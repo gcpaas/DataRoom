@@ -2,6 +2,7 @@ package com.gccloud.gcpaas.dataroom.core.config.bean;
 
 import io.jsonwebtoken.SignatureAlgorithm;
 import lombok.Data;
+import lombok.ToString;
 
 @Data
 public class Jwt {
@@ -12,7 +13,9 @@ public class Jwt {
     /**
      * 密钥
      */
+    @ToString.Exclude
     private String secret;
+
     /**
      * 签名算法
      */

@@ -2,30 +2,34 @@ package com.gccloud.gcpaas.dataroom.server;
 
 import com.gccloud.gcpaas.dataroom.core.bean.Rsa;
 import com.gccloud.gcpaas.dataroom.core.util.RsaUtils;
-import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.security.Keys;
-import lombok.extern.slf4j.Slf4j;
+import io.jsonwebtoken.Jwts;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-import javax.crypto.SecretKey;
+import java.util.Arrays;
 import java.util.Base64;
 
-@Slf4j
 @SpringBootApplication(scanBasePackages = "com.gccloud.gcpaas", excludeName = "org.springframework.boot.mongodb.autoconfigure.MongoAutoConfiguration")
 @MapperScan("com.gccloud.gcpaas.dataroom.core.mapper")
 public class DataRoomApplication {
 
     public static void main(String[] args) {
-        // 生成一个安全的 256 位 HMAC 密钥
-        SecretKey key = Keys.secretKeyFor(SignatureAlgorithm.HS256);
-        String base64Key = Base64.getEncoder().encodeToString(key.getEncoded());
-        Rsa rsa = RsaUtils.generateRsaKeyPair();
-        log.info("------------以下信息可用于配置文件参考，每次启动随机生成-----------\n");
-        log.info("Jwt密钥: {} \n", base64Key);
-        log.info("公钥: {} \n", rsa.getPublicKey());
-        log.info("私钥: {} \n", rsa.getPrivateKey());
+        if (Arrays.asList(args).contains("--generateKey")) {
+            printGeneratedKeys();
+            return;
+        }
         SpringApplication.run(DataRoomApplication.class, args);
+    }
+
+    private static void printGeneratedKeys() {
+        Rsa rsa = RsaUtils.generateRsaKeyPair();
+        if (rsa == null) {
+            throw new IllegalStateException("生成 RSA 密钥对失败");
+        }
+        String secret = Base64.getEncoder().encodeToString(Jwts.SIG.HS512.key().build().getEncoded());
+        System.out.println("DATAROOM_RSA_PUBLIC_KEY=" + rsa.getPublicKey());
+        System.out.println("DATAROOM_RSA_PRIVATE_KEY=" + rsa.getPrivateKey());
+        System.out.println("DATAROOM_JWT_SECRET=" + secret);
     }
 }

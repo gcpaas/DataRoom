@@ -73,13 +73,13 @@ const resetFields = () => {
 /**
  * 获取加密后的数据源信息（用于保存）
  */
-const getEncryptedData = (): DataSourceEntity => {
+const getEncryptedData = async (): Promise<DataSourceEntity> => {
   const data = { ...formData }
   // 只有当密码字段有值时才加密
   if (data.dataSource?.password) {
     data.dataSource = {
       ...data.dataSource,
-      password: encryptByRsa(data.dataSource.password),
+      password: await encryptByRsa(data.dataSource.password),
     }
   }
   return data

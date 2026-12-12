@@ -54,6 +54,7 @@ class ShiroConfigurationCasTest {
                 "/dataRoom/user/login",
                 "/dataRoom/user/login/**",
                 "/cas/login",
+                "/dataRoom/sys/publicKey",
                 "/webjars/**",
                 "/v3/api-docs/**",
                 "/doc.html/**",
@@ -65,7 +66,7 @@ class ShiroConfigurationCasTest {
         }
         assertEquals("noSessionCreation,OAUTH", filter.getFilterChainDefinitionMap().get("/**"));
         var matcher = new org.springframework.util.AntPathMatcher();
-        for (String path : List.of("/swagger-ui.html", "/swagger-ui/index.html", "/webjars/swagger-ui/index.html")) {
+        for (String path : List.of("/sys/publicKey", "/dataRoom/sys/privateKey", "/swagger-ui.html", "/swagger-ui/index.html", "/webjars/swagger-ui/index.html")) {
             String firstMatch = filter.getFilterChainDefinitionMap().keySet().stream()
                     .filter(pattern -> matcher.match(pattern, path)).findFirst().orElseThrow();
             assertEquals("noSessionCreation,OAUTH", filter.getFilterChainDefinitionMap().get(firstMatch), path);

@@ -98,7 +98,7 @@ const testConnection = async () => {
   testing.value = true
   testResult.value = null
   try {
-    const payload = getEncryptedData()
+    const payload = await getEncryptedData()
     const result = await dataSourceApi.test(payload)
     testResult.value = { success: result.success, message: result.message }
     if (result.success) {
@@ -113,10 +113,10 @@ const testConnection = async () => {
   }
 }
 
-const getEncryptedData = (): DataSourceEntity => {
+const getEncryptedData = async (): Promise<DataSourceEntity> => {
   const dataSource = { ...mqttConfig.value }
   if (dataSource.password && dataSource.password !== '******') {
-    dataSource.password = encryptByRsa(dataSource.password)
+    dataSource.password = await encryptByRsa(dataSource.password)
   }
   return {
     ...formData,

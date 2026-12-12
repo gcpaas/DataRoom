@@ -55,7 +55,7 @@ const handleSave = async () => {
   try {
     let encryptedPassword: string | null = null
     if (editForm.value.password) {
-      encryptedPassword = encryptByRsa(editForm.value.password)
+      encryptedPassword = await encryptByRsa(editForm.value.password)
       if (!encryptedPassword) {
         ElMessage.error('密码加密失败,请重试')
         loading.value = false

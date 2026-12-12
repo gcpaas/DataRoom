@@ -26,6 +26,7 @@ public class DataRoomConfig {
     /**
      * 私钥
      */
+    @lombok.ToString.Exclude
     private String privateKey;
     /**
      * 操作日志配置。

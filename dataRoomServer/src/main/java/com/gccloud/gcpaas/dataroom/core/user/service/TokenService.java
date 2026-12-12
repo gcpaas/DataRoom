@@ -32,6 +32,9 @@ public class TokenService {
 
     @PostConstruct
     public void init() {
+        if (StringUtils.isBlank(dataRoomConfig.getJwt().getSecret())) {
+            throw new IllegalStateException("JWT 签名密钥不能为空，请设置 DATAROOM_JWT_SECRET");
+        }
         TOKEN_CACHE = Caffeine.newBuilder()
                 .expireAfterWrite(dataRoomConfig.getJwt().getExpiration() + 60, TimeUnit.SECONDS)
                 .maximumSize(1000)

@@ -104,7 +104,7 @@ const handleLogin = async () => {
         const trimmedPassword = loginForm.password.trim()
 
         // 加密密码
-        const encryptedPassword = encryptByRsa(trimmedPassword)
+        const encryptedPassword = await encryptByRsa(trimmedPassword)
         if (!encryptedPassword) {
           ElMessage.error('密码加密失败,请重试')
           loading.value = false

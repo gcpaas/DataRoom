@@ -115,10 +115,14 @@
 ## docker体验
 访问地址、用户名、密码等参考用户手册说明，仅支持 linux/arm64 架构
 
+启动前从受控环境提供 `DATAROOM_RSA_PUBLIC_KEY`（Base64 X.509 公钥）和 `DATAROOM_RSA_PRIVATE_KEY`（Base64 PKCS#8 私钥）。已有部署请使用原来 `dataroom.publicKey` 和 `dataroom.privateKey` 的值，无需迁移密文。新部署可运行 `java -jar dataRoomServer.jar --generateKey` 生成密钥，不会启动服务；请勿将私钥提交到仓库或共享日志。JAR 启动时继承环境变量，Docker 则需显式传入：
+
+公钥接口为 `GET /dataRoom/sys/publicKey`（不含 context path；默认部署的完整路径为 `/dataRoom/dataRoom/sys/publicKey`）。前端通过该接口获取公钥，在 Pinia 内存中缓存，无需配置前端环境变量。生产部署请使用 HTTPS。
+
 #### 方式1: 基础模式
 支持MCP对接但不支持内置Agent
 ```shell
-docker run -d --name dataroom -p 8081:8081 gcpaas/dataroom:latest
+docker run -d --name dataroom -p 8081:8081 -e DATAROOM_RSA_PUBLIC_KEY -e DATAROOM_RSA_PRIVATE_KEY gcpaas/dataroom:latest
 ```
 #### 方式2: Agent模式
 支持MCP对接，且启动内置Agent能力
@@ -126,6 +130,7 @@ docker run -d --name dataroom -p 8081:8081 gcpaas/dataroom:latest
 docker run -d \
   --name dataroom \
   -p 8081:8081 \
+  -e DATAROOM_RSA_PUBLIC_KEY -e DATAROOM_RSA_PRIVATE_KEY \
   -e DATAROOM_MODEL_PROVIDER=模型提供商,可选值: openai/dashscope \
   -e DATAROOM_MODEL_NAME=模型名称,如: gpt-6-astra \
   -e DATAROOM_MODEL_TOKEN=模型令牌 \

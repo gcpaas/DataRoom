@@ -69,18 +69,18 @@ const resetFields = () => {
   formRef.value?.resetFields()
 }
 
-const getEncryptedData = (): DataSourceEntity => {
+const getEncryptedData = async (): Promise<DataSourceEntity> => {
   const dataSource = {
     ...esConfig.value,
   }
   if (dataSource.password) {
-    dataSource.password = encryptByRsa(dataSource.password)
+    dataSource.password = await encryptByRsa(dataSource.password)
   }
   if (dataSource.bearerToken) {
-    dataSource.bearerToken = encryptByRsa(dataSource.bearerToken)
+    dataSource.bearerToken = await encryptByRsa(dataSource.bearerToken)
   }
   if (dataSource.apiKey) {
-    dataSource.apiKey = encryptByRsa(dataSource.apiKey)
+    dataSource.apiKey = await encryptByRsa(dataSource.apiKey)
   }
   return {
     ...formData,

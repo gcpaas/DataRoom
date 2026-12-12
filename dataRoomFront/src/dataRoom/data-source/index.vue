@@ -525,7 +525,7 @@ const handleSave = async () => {
       await handleSaveExcel()
     } else {
       // 通用关系型数据源保存
-      const encryptedData = editorRef.value?.getEncryptedData()
+      const encryptedData = await editorRef.value?.getEncryptedData()
       if (!encryptedData) {
         throw new Error('获取数据失败')
       }
@@ -553,7 +553,7 @@ const handleSave = async () => {
  * 保存Excel数据源
  */
 const handleSaveExcel = async () => {
-  const editorData = editorRef.value?.getEncryptedData()
+  const editorData = await editorRef.value?.getEncryptedData()
   if (!editorData) {
     throw new Error('获取数据失败')
   }

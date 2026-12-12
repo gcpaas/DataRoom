@@ -517,7 +517,7 @@ const handleEdit = async () => {
 const handleSave = async () => {
   try {
     await editorRef.value?.validate()
-    const data = editorRef.value?.getData()
+    const data = await editorRef.value?.getData()
     if (!data) {
       throw new Error('获取数据失败')
     }
