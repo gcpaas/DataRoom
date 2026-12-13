@@ -16,7 +16,7 @@ import java.util.Map;
 /**
  * Agent 对话基础信息接口。仅开发者及以上角色可用，与对话入口权限保持一致。
  */
-@Tag(name = "Agent对话")
+@Tag(name = "Agent对话", description = "查询Agent对话功能当前使用的模型基础信息。")
 @RestController
 @RequestMapping("/dataRoom/agent")
 public class AgentController {

@@ -41,7 +41,7 @@ import java.util.Map;
  * 数据集
  */
 @Slf4j
-@Tag(name = "数据集")
+@Tag(name = "数据集", description = "管理数据集配置，并提供数据集执行、预览及字段信息查询能力。")
 @ApiSort(value = 200)
 @RestController
 @Controller

@@ -34,7 +34,7 @@ import java.util.Map;
 /**
  * 用户管理
  */
-@Tag(name = "用户管理")
+@Tag(name = "用户管理", description = "提供用户登录、认证及用户信息相关接口。")
 @ApiSort(value = 200)
 @RestController
 @Controller

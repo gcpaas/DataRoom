@@ -31,7 +31,7 @@ import java.util.List;
 /**
  * Excel数据源控制器
  */
-@Tag(name = "Excel数据源")
+@Tag(name = "Excel数据源", description = "管理Excel文件数据源，包括数据源配置、字段读取与数据查询。")
 @ApiSort(value = 101)
 @RestController
 @RequestMapping("/dataRoom/dataSource/excel")

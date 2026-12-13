@@ -17,7 +17,7 @@ import java.util.List;
  * 向 MCP 客户端暴露组件列表查询和组件配置查询能力，供客户端按组件名称获取
  * 前端可视化组件的初始化配置字段说明。
  */
-@Tag(name = "组件配置MCP")
+@Tag(name = "组件配置MCP", description = "向MCP客户端提供可视化组件列表及组件初始化配置查询工具。")
 @Component
 public class ChartComponentMcpToolService {
 

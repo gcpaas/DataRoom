@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-@Tag(name = "系统素材")
+@Tag(name = "系统素材", description = "查询和管理系统内置素材资源。")
 @ApiSort(value = 21)
 @RequiredArgsConstructor
 @RequestMapping("/dataRoom/resource/systemResource")

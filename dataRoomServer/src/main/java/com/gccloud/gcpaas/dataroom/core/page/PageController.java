@@ -57,7 +57,7 @@ import java.util.Map;
 @Slf4j
 @RestController
 @Controller
-@Tag(name = "页面")
+@Tag(name = "页面", description = "管理页面和大屏的创建、查询、设计配置、预览及发布生命周期。")
 @ApiSort(value = 10)
 @RequestMapping("/dataRoom/page")
 

@@ -33,7 +33,7 @@ import java.util.List;
 /**
  * 数据源
  */
-@Tag(name = "数据源")
+@Tag(name = "数据源", description = "管理系统数据源的创建、查询、更新、删除及连通性测试。")
 @ApiSort(value = 100)
 @RestController
 @Controller

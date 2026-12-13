@@ -2,6 +2,8 @@ package com.gccloud.gcpaas.dataroom.core.cas;
 
 import com.gccloud.gcpaas.dataroom.core.config.DataRoomConfig;
 import com.gccloud.gcpaas.dataroom.core.config.bean.Cas;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -16,6 +18,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 @Slf4j
+@Tag(name = "CAS认证", description = "CAS单点登录入口，根据服务票据完成身份认证，并将用户重定向至前端。")
 @Controller
 @RequestMapping("/cas")
 public class CasController {
@@ -28,6 +31,7 @@ public class CasController {
         this.loginService = loginService;
     }
 
+    @Operation(summary = "处理 CAS 登录", description = "校验 CAS 服务票据；登录成功后携带系统令牌跳转到前端，失败时跳转到错误页面。")
     @GetMapping("/login")
     public void login(@RequestParam(required = false) String ticket, HttpServletResponse response) throws IOException {
         long start = System.currentTimeMillis();

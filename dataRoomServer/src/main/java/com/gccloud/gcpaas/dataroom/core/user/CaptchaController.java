@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.util.Random;
 import java.util.UUID;
 
-@Tag(name = "验证码")
+@Tag(name = "验证码", description = "生成和校验用户登录所需的图形验证码。")
 @RestController
 @RequestMapping("/dataRoom/captcha")
 

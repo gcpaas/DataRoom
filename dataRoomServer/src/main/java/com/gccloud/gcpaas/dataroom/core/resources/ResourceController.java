@@ -50,7 +50,7 @@ import java.util.UUID;
 /**
  * 素材库
  */
-@Tag(name = "素材库")
+@Tag(name = "素材库", description = "管理素材库目录及图片、视频等页面设计素材。")
 @ApiSort(value = 20)
 @Slf4j
 @RequestMapping("/dataRoom/resource")

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "访问日志")
+@Tag(name = "访问日志", description = "按条件分页查询系统访问操作日志。")
 @ApiSort(value = 210)
 @RestController
 @RequestMapping("/dataRoom/operationLog")

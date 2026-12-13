@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * Agent 对话任务接口。仅开发者及以上角色可用（Agent 执行的页面操作需要开发者权限）。
  */
-@Tag(name = "Agent对话任务")
+@Tag(name = "Agent对话任务", description = "管理当前用户的Agent对话任务及其对话记录。")
 @RestController
 @RequestMapping("/dataRoom/agent/task")
 public class AgentTaskController {

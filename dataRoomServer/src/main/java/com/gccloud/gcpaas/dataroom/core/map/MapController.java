@@ -24,7 +24,7 @@ import java.util.List;
 /**
  * 地图管理
  */
-@Tag(name = "地图管理")
+@Tag(name = "地图管理", description = "管理地图资源及地图数据查询。")
 @ApiSort(value = 110)
 @RestController
 @Controller
