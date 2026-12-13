@@ -13,6 +13,7 @@ import com.gccloud.gcpaas.dataroom.core.entity.DatasetEntity;
 import com.gccloud.gcpaas.dataroom.core.exception.DataRoomException;
 import com.gccloud.gcpaas.dataroom.core.mapper.DatasetMapper;
 import com.gccloud.gcpaas.dataroom.core.util.CodeWorker;
+import com.gccloud.gcpaas.dataroom.core.util.CryptoService;
 import com.gccloud.gcpaas.dataroom.core.util.TypeUtils;
 import com.github.xiaoymin.knife4j.annotations.ApiSort;
 import com.google.common.collect.Lists;
@@ -52,6 +53,8 @@ public class DatasetController {
     private DatasetMapper datasetMapper;
     @Resource
     private DatasetServiceFactory datasetServiceFactory;
+    @Resource
+    private CryptoService cryptoService;
 
     @GetMapping("/list")
     @RequiresRoles(value = DataRoomRole.DEVELOPER)
@@ -100,6 +103,7 @@ public class DatasetController {
             "数据集编码可用于详情查询、执行数据集和组件绑定；需要ID时可用此编码调用getDatasetDetail获取")
     @Operation(summary = "新增数据集或目录", description = "新增数据集或目录，响应data返回生成的编码code，不是主键ID")
     public Resp<String> insert(@RequestBody DatasetEntity datasetEntity) {
+        protectHttpDatasetHeaders(datasetEntity);
         datasetEntity.setCode(CodeWorker.generateCode(DataRoomConstant.Dataset.CODE_PREFIX));
         if (datasetMapper.insert(datasetEntity) != 1) {
             throw new DataRoomException("新增数据集或目录失败");
@@ -125,6 +129,7 @@ public class DatasetController {
         datasetEntity.setId(dbEntity.getId());
         datasetEntity.setCode(dbEntity.getCode());
         preserveHttpDatasetHeaderSensitive(datasetEntity, dbEntity);
+        protectHttpDatasetHeaders(datasetEntity);
         datasetEntity.setUpdateDate(new Date());
         if (datasetMapper.updateById(datasetEntity) != 1) {
             throw new DataRoomException("更新数据集或目录失败");
@@ -210,6 +215,12 @@ public class DatasetController {
             if (header != null && Boolean.TRUE.equals(header.getEncrypted()) && StringUtils.isNotBlank(header.getVal())) {
                 header.setVal("******");
             }
+        }
+    }
+
+    private void protectHttpDatasetHeaders(DatasetEntity datasetEntity) {
+        if (datasetEntity != null && datasetEntity.getDataset() instanceof HttpDataset httpDataset) {
+            cryptoService.protectHttpHeaders(httpDataset.getHeaderList());
         }
     }
 

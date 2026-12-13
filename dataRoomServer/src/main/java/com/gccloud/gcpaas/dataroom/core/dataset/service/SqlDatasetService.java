@@ -1,6 +1,5 @@
 package com.gccloud.gcpaas.dataroom.core.dataset.service;
 
-import com.gccloud.gcpaas.dataroom.core.config.DataRoomConfig;
 import com.gccloud.gcpaas.dataroom.core.constant.DataRoomConstant;
 import com.gccloud.gcpaas.dataroom.core.constant.DatasetType;
 import com.gccloud.gcpaas.dataroom.core.dataset.DatasetRunRequest;
@@ -15,7 +14,7 @@ import com.gccloud.gcpaas.dataroom.core.datasource.service.DatasourceService;
 import com.gccloud.gcpaas.dataroom.core.entity.DataSourceEntity;
 import com.gccloud.gcpaas.dataroom.core.entity.DatasetEntity;
 import com.gccloud.gcpaas.dataroom.core.exception.DataRoomException;
-import com.gccloud.gcpaas.dataroom.core.util.RsaUtils;
+import com.gccloud.gcpaas.dataroom.core.util.CryptoService;
 import com.gccloud.gcpaas.dataroom.core.util.TypeUtils;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +41,7 @@ public class SqlDatasetService extends AbstractDatasetService {
     @Resource
     private MyBatisService myBatisService;
     @Resource
-    private DataRoomConfig dataRoomConfig;
+    private CryptoService cryptoService;
     @Resource
     private DataSource appDataSource;
 
@@ -90,8 +89,7 @@ public class SqlDatasetService extends AbstractDatasetService {
                 connection = appDataSource.getConnection();
             } else if (baseDataSource instanceof RelationalDatasource relationalDs) {
                 // 关系型数据源使用配置的连接信息
-                String privateKey = dataRoomConfig.getPrivateKey();
-                String pwd = RsaUtils.decryptByPrivateKey(relationalDs.getPassword(), privateKey);
+                String pwd = cryptoService.decryptCredential(relationalDs.getPassword());
                 Class.forName(relationalDs.getDriverName());
                 connection = DriverManager.getConnection(relationalDs.getUrl(), relationalDs.getUsername(), pwd);
             } else {

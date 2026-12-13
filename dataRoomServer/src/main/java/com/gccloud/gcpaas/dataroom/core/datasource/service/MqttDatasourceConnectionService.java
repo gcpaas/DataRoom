@@ -1,8 +1,7 @@
 package com.gccloud.gcpaas.dataroom.core.datasource.service;
 
 import com.gccloud.gcpaas.dataroom.core.datasource.bean.MqttDatasource;
-import com.gccloud.gcpaas.dataroom.core.config.DataRoomConfig;
-import com.gccloud.gcpaas.dataroom.core.util.RsaUtils;
+import com.gccloud.gcpaas.dataroom.core.util.CryptoService;
 import com.hivemq.client.mqtt.MqttClient;
 import com.hivemq.client.mqtt.mqtt3.Mqtt3AsyncClient;
 import com.hivemq.client.mqtt.mqtt3.Mqtt3ClientBuilder;
@@ -28,7 +27,7 @@ import java.util.concurrent.TimeUnit;
 public class MqttDatasourceConnectionService {
 
     @Resource
-    private DataRoomConfig dataRoomConfig;
+    private CryptoService cryptoService;
 
     @Data
     public static class ConnectionTestResult {
@@ -57,12 +56,8 @@ public class MqttDatasourceConnectionService {
     }
 
     public ConnectionTestResult test(MqttDatasource config) {
-        if (StringUtils.isNotBlank(config.getPassword()) && StringUtils.isNotBlank(dataRoomConfig.getPrivateKey())) {
-            try {
-                config.setPassword(RsaUtils.decryptByPrivateKey(config.getPassword(), dataRoomConfig.getPrivateKey()));
-            } catch (Exception e) {
-                log.error(ExceptionUtils.getStackTrace(e));
-            }
+        if (StringUtils.isNotBlank(config.getPassword())) {
+            config.setPassword(cryptoService.decryptCredential(config.getPassword()));
         }
         int timeout = config.getConnectionTimeoutSeconds() != null ? config.getConnectionTimeoutSeconds() : 10;
         String clientId = StringUtils.isNotBlank(config.getClientId())

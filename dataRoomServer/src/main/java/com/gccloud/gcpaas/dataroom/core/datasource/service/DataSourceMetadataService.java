@@ -1,6 +1,5 @@
 package com.gccloud.gcpaas.dataroom.core.datasource.service;
 
-import com.gccloud.gcpaas.dataroom.core.config.DataRoomConfig;
 import com.gccloud.gcpaas.dataroom.core.datasource.bean.BaseDataSource;
 import com.gccloud.gcpaas.dataroom.core.datasource.bean.DataSourceColumnMeta;
 import com.gccloud.gcpaas.dataroom.core.datasource.bean.DataSourceTableMeta;
@@ -8,7 +7,7 @@ import com.gccloud.gcpaas.dataroom.core.datasource.bean.ExcelDatasource;
 import com.gccloud.gcpaas.dataroom.core.datasource.bean.RelationalDatasource;
 import com.gccloud.gcpaas.dataroom.core.entity.DataSourceEntity;
 import com.gccloud.gcpaas.dataroom.core.exception.DataRoomException;
-import com.gccloud.gcpaas.dataroom.core.util.RsaUtils;
+import com.gccloud.gcpaas.dataroom.core.util.CryptoService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -33,7 +32,7 @@ import java.util.Locale;
 public class DataSourceMetadataService {
 
     @Resource
-    private DataRoomConfig dataRoomConfig;
+    private CryptoService cryptoService;
 
     @Resource
     private DataSource appDataSource;
@@ -228,10 +227,7 @@ public class DataSourceMetadataService {
             if (StringUtils.isNotBlank(relationalDatasource.getDriverName())) {
                 Class.forName(relationalDatasource.getDriverName());
             }
-            String password = relationalDatasource.getPassword();
-            if (StringUtils.isNotBlank(password) && StringUtils.isNotBlank(dataRoomConfig.getPrivateKey())) {
-                password = RsaUtils.decryptByPrivateKey(password, dataRoomConfig.getPrivateKey());
-            }
+            String password = cryptoService.decryptCredential(relationalDatasource.getPassword());
             return DriverManager.getConnection(relationalDatasource.getUrl(), relationalDatasource.getUsername(), password);
         }
         throw new DataRoomException("不支持的数据源类型");

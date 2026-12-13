@@ -10,6 +10,8 @@ import com.gccloud.gcpaas.dataroom.core.exception.DataRoomException;
 import com.gccloud.gcpaas.dataroom.core.mapper.UserMapper;
 import com.gccloud.gcpaas.dataroom.core.user.dto.UserDTO;
 import com.gccloud.gcpaas.dataroom.core.user.dto.UserQueryDTO;
+import com.gccloud.gcpaas.dataroom.core.util.CryptoService;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,9 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 @Service
 public class UserService extends ServiceImpl<UserMapper, UserEntity> {
+
+    @Resource
+    private CryptoService cryptoService;
 
     private static final int LOGIN_LOCK_THRESHOLD = 3;
     private static final long LOGIN_LOCK_DURATION_MILLIS = TimeUnit.MINUTES.toMillis(10);
@@ -84,7 +89,7 @@ public class UserService extends ServiceImpl<UserMapper, UserEntity> {
         UserEntity user = new UserEntity();
         user.setAccount(dto.getAccount());
         user.setUsername(dto.getUsername());
-        user.setPassword(dto.getPassword());
+        user.setPassword(cryptoService.hashPassword(dto.getPassword()));
         user.setPhone(dto.getPhone());
         user.setRole(dto.getRole());
         user.setStatus(dto.getStatus() != null ? dto.getStatus() : UserStatus.NORMAL);
@@ -115,7 +120,7 @@ public class UserService extends ServiceImpl<UserMapper, UserEntity> {
             user.setUsername(dto.getUsername());
         }
         if (StringUtils.isNotBlank(dto.getPassword())) {
-            user.setPassword(dto.getPassword());
+            user.setPassword(cryptoService.hashPassword(dto.getPassword()));
         }
         if (dto.getPhone() != null) {
             user.setPhone(dto.getPhone());
@@ -219,8 +224,14 @@ public class UserService extends ServiceImpl<UserMapper, UserEntity> {
             user.setUsername(username);
         }
         if (StringUtils.isNotBlank(password)) {
-            user.setPassword(password);
+            user.setPassword(cryptoService.hashPassword(password));
         }
+        this.updateById(user);
+    }
+
+    /** 登录成功后将历史可逆密码升级为单向哈希。 */
+    public void upgradePassword(UserEntity user, String passwordHash) {
+        user.setPassword(passwordHash);
         this.updateById(user);
     }
 

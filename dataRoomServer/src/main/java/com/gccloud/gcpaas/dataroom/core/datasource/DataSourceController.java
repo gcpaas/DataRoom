@@ -10,6 +10,7 @@ import com.gccloud.gcpaas.dataroom.core.datasource.bean.HttpDatasource;
 import com.gccloud.gcpaas.dataroom.core.datasource.bean.MqttDatasource;
 import com.gccloud.gcpaas.dataroom.core.datasource.service.DataSourceMetadataService;
 import com.gccloud.gcpaas.dataroom.core.datasource.service.MqttDatasourceConnectionService;
+import com.gccloud.gcpaas.dataroom.core.util.CryptoService;
 import com.gccloud.gcpaas.dataroom.core.entity.DataSourceEntity;
 import com.gccloud.gcpaas.dataroom.core.mapper.DataSourceMapper;
 import com.gccloud.gcpaas.dataroom.core.util.CodeWorker;
@@ -48,6 +49,9 @@ public class DataSourceController {
 
     @Resource
     private MqttDatasourceConnectionService mqttDatasourceConnectionService;
+
+    @Resource
+    private CryptoService cryptoService;
 
     @PostMapping("/test")
     @RequiresRoles(value = DataRoomRole.DEVELOPER)
@@ -124,6 +128,7 @@ public class DataSourceController {
         if (datasourceEntity.getDataSource() instanceof HttpDatasource http) {
             http.validate();
         }
+        cryptoService.protectDataSource(datasourceEntity.getDataSource());
         datasourceEntity.setCode(CodeWorker.generateCode(DataRoomConstant.Datasource.CODE_PREFIX));
         datasourceMapper.insert(datasourceEntity);
         return Resp.success(datasourceEntity.getId());
@@ -141,6 +146,7 @@ public class DataSourceController {
         if (datasourceEntity.getDataSource() instanceof HttpDatasource http) {
             http.validate();
         }
+        cryptoService.protectDataSource(datasourceEntity.getDataSource());
         datasourceEntity.setUpdateDate(new Date());
         datasourceMapper.updateById(datasourceEntity);
         return Resp.success(datasourceEntity.getId());

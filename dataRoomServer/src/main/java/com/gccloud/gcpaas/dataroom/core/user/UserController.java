@@ -14,7 +14,7 @@ import com.gccloud.gcpaas.dataroom.core.user.dto.UserQueryDTO;
 import com.gccloud.gcpaas.dataroom.core.user.service.TokenService;
 import com.gccloud.gcpaas.dataroom.core.user.service.UserService;
 import com.gccloud.gcpaas.dataroom.core.util.LoginUserUtils;
-import com.gccloud.gcpaas.dataroom.core.util.RsaUtils;
+import com.gccloud.gcpaas.dataroom.core.util.CryptoService;
 import com.gccloud.gcpaas.dataroom.core.util.TokenUtils;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.xiaoymin.knife4j.annotations.ApiSort;
@@ -48,6 +48,8 @@ public class UserController {
     private TokenService tokenService;
     @Resource
     private DataRoomConfig dataRoomConfig;
+    @Resource
+    private CryptoService cryptoService;
     @Resource(name = "captchaCache")
     private Cache<String, String> captchaCache;
 
@@ -84,7 +86,7 @@ public class UserController {
         captchaCache.invalidate(captchaKey);
 
         // 解密密码
-        String decryptedPassword = RsaUtils.decryptByPrivateKey(password, dataRoomConfig.getPrivateKey());
+        String decryptedPassword = cryptoService.decryptClientPayload(password);
         Assert.isTrue(StringUtils.isNotBlank(decryptedPassword), "用户名或密码错误");
 
         // 优先从数据库查询用户（使用account字段查询）
@@ -97,10 +99,12 @@ public class UserController {
                 return Resp.error("用户已禁用或状态异常");
             }
             // 数据库用户认证
-            String dbPwd = RsaUtils.decryptByPrivateKey(dbUser.getPassword(), dataRoomConfig.getPrivateKey());
-            if (!dbPwd.equals(decryptedPassword)) {
+            if (!cryptoService.verifyPassword(decryptedPassword, dbUser.getPassword())) {
                 userService.recordLoginFailure(dbUser);
                 Assert.isTrue(false, "用户名或密码错误");
+            }
+            if (cryptoService.needsPasswordUpgrade(dbUser.getPassword())) {
+                userService.upgradePassword(dbUser, cryptoService.hashPassword(decryptedPassword));
             }
             if (UserService.isExpired(dbUser)) {
                 return Resp.error("用户已过期");
@@ -137,6 +141,9 @@ public class UserController {
     @RequiresRoles(value = DataRoomRole.MANAGER)
     @Operation(summary = "新增用户")
     public Resp<Void> add(@RequestBody UserDTO dto) {
+        if (StringUtils.isNotBlank(dto.getPassword())) {
+            dto.setPassword(cryptoService.decryptClientPayload(dto.getPassword()));
+        }
         userService.add(dto);
         return Resp.success(null);
     }
@@ -145,6 +152,9 @@ public class UserController {
     @RequiresRoles(value = DataRoomRole.MANAGER)
     @Operation(summary = "更新用户")
     public Resp<Void> update(@RequestBody UserDTO dto) {
+        if (StringUtils.isNotBlank(dto.getPassword())) {
+            dto.setPassword(cryptoService.decryptClientPayload(dto.getPassword()));
+        }
         userService.update(dto);
         return Resp.success(null);
     }
@@ -183,7 +193,9 @@ public class UserController {
     
     public Resp<Void> updateProfile(@RequestBody UserProfileDTO dto) {
         LoginUser currentUser = LoginUserUtils.getCurrentUser();
-        userService.updateProfile(currentUser.getAccount(), dto.getUsername(), dto.getPassword());
+        String password = StringUtils.isNotBlank(dto.getPassword())
+                ? cryptoService.decryptClientPayload(dto.getPassword()) : dto.getPassword();
+        userService.updateProfile(currentUser.getAccount(), dto.getUsername(), password);
         return Resp.success(null);
     }
 }

@@ -29,6 +29,11 @@ public class DataRoomConfig {
     @lombok.ToString.Exclude
     private String privateKey;
     /**
+     * Base64 编码的 256 位 AES-GCM 主密钥，由部署环境注入。
+     */
+    @lombok.ToString.Exclude
+    private String encryptionKey;
+    /**
      * 操作日志配置。
      */
     private OperationLogConfig operationLog = new OperationLogConfig();

@@ -5,7 +5,6 @@ import com.alibaba.fastjson2.JSONPath;
 import com.gccloud.gcpaas.dataroom.core.bean.KeyVal;
 import com.gccloud.gcpaas.dataroom.core.constant.DataRoomConstant;
 import com.gccloud.gcpaas.dataroom.core.constant.DatasetType;
-import com.gccloud.gcpaas.dataroom.core.config.DataRoomConfig;
 import com.gccloud.gcpaas.dataroom.core.dataset.DatasetRunRequest;
 import com.gccloud.gcpaas.dataroom.core.dataset.DatasetRunResponse;
 import com.gccloud.gcpaas.dataroom.core.dataset.bean.DatasetInputParam;
@@ -18,7 +17,7 @@ import com.gccloud.gcpaas.dataroom.core.exception.DataRoomException;
 import com.gccloud.gcpaas.dataroom.core.exception.IllegalOutboundDestinationException;
 import com.gccloud.gcpaas.dataroom.core.security.OutboundUrlSecurityService;
 import com.gccloud.gcpaas.dataroom.core.util.ParamUtils;
-import com.gccloud.gcpaas.dataroom.core.util.RsaUtils;
+import com.gccloud.gcpaas.dataroom.core.util.CryptoService;
 import com.gccloud.gcpaas.dataroom.core.util.TypeUtils;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -43,7 +42,7 @@ public class HttpDatasetService extends AbstractDatasetService {
     @Resource
     private DatasourceService datasourceService;
     @Resource
-    private DataRoomConfig dataRoomConfig;
+    private CryptoService cryptoService;
     @Resource
     private OutboundUrlSecurityService outboundUrlSecurityService;
 
@@ -200,10 +199,7 @@ public class HttpDatasetService extends AbstractDatasetService {
     private String resolveHeaderValue(KeyVal keyVal, Map<String, Object> params) {
         String value = StringUtils.defaultString(keyVal.getVal());
         if (Boolean.TRUE.equals(keyVal.getEncrypted())) {
-            value = RsaUtils.decryptByPrivateKey(value, dataRoomConfig.getPrivateKey());
-            if (value == null) {
-                throw new DataRoomException("请求头解密失败");
-            }
+            value = cryptoService.decryptCredential(value);
         }
         return replaceParams(value, params);
     }
