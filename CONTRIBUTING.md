@@ -34,3 +34,12 @@ docker push gcpaas/dataroom:最新版本号
 
 docker push gcpaas/dataroom:latest
 ```
+### 4. 多平台发布（linux/amd64 + linux/arm64）
+
+使用 Docker Buildx 一次构建并推送多架构镜像：
+
+```shell
+./scripts/dockerRelease.sh --platform linux/amd64,linux/arm64
+```
+
+说明：多平台构建会直接推送版本号和 latest 标签，不能与 `--no-push` 同时使用；需要当前 Docker 已启用 buildx。

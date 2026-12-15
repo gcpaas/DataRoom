@@ -22,6 +22,8 @@ usage() {
   --use-existing-release  复用 RELEASE 目录中已有的 dataRoom-*.zip，不重新打包项目
   --no-latest             不构建和推送 latest 标签
   --no-push               只构建镜像，不推送
+  --platform PLATFORMS    使用 buildx 构建指定平台并推送，如 linux/amd64,linux/arm64
+                          多平台构建必须推送镜像，不能与 --no-push 同时使用
   -h, --help              显示帮助
 
 默认版本号格式:
@@ -75,6 +77,7 @@ confirm_version() {
     local tag_latest="$5"
     local use_existing_release="$6"
     local release_zip="$7"
+    local platforms="$8"
     local input
 
     while true; do
@@ -97,6 +100,11 @@ confirm_version() {
             echo "镜像推送: 会推送到镜像仓库" >&2
         else
             echo "镜像推送: 跳过，只在本机生成镜像" >&2
+        fi
+        if [[ -n "$platforms" ]]; then
+            echo "构建平台: $platforms（buildx 多平台构建）" >&2
+        else
+            echo "构建平台: 当前机器架构" >&2
         fi
         if [[ "$use_existing_release" == true ]]; then
             echo "项目打包: 跳过，直接使用已有 RELEASE 包" >&2
@@ -152,6 +160,7 @@ PUSH_IMAGE=true
 TAG_LATEST=true
 USE_EXISTING_RELEASE=false
 RELEASE_ZIP=""
+PLATFORMS=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -187,6 +196,14 @@ while [[ $# -gt 0 ]]; do
             PUSH_IMAGE=false
             shift
             ;;
+        --platform)
+            PLATFORMS="${2:-}"
+            if [[ -z "$PLATFORMS" ]]; then
+                echo "$1 需要平台列表，如 linux/amd64,linux/arm64" >&2
+                exit 1
+            fi
+            shift 2
+            ;;
         -h|--help)
             usage
             exit 0
@@ -206,6 +223,16 @@ require_command grep
 require_command sed
 require_command xargs
 
+if [[ -n "$PLATFORMS" && "$PUSH_IMAGE" != true ]]; then
+    echo "--platform 与 --no-push 不能同时使用：多平台镜像需要推送到镜像仓库" >&2
+    exit 1
+fi
+
+if [[ -n "$PLATFORMS" ]] && ! docker buildx version >/dev/null 2>&1; then
+    echo "当前 Docker 未启用 buildx，请升级 Docker 或安装 buildx 插件" >&2
+    exit 1
+fi
+
 if [[ "$USE_EXISTING_RELEASE" == true ]]; then
     RELEASE_ZIP="$(find_latest_release_zip)"
 fi
@@ -219,7 +246,8 @@ fi
 validate_tag "$VERSION" || exit 1
 
 if [[ "$ASSUME_YES" != true ]]; then
-    confirm_version "$VERSION" "$VERSION_WAS_GENERATED" "$IMAGE" "$PUSH_IMAGE" "$TAG_LATEST" "$USE_EXISTING_RELEASE" "$RELEASE_ZIP"
+    confirm_version "$VERSION" "$VERSION_WAS_GENERATED" "$IMAGE" "$PUSH_IMAGE" "$TAG_LATEST" \
+        "$USE_EXISTING_RELEASE" "$RELEASE_ZIP" "$PLATFORMS"
 elif [[ "$VERSION_WAS_GENERATED" == true ]]; then
     echo "脚本已自动生成版本号: $VERSION"
 fi
@@ -233,6 +261,9 @@ echo "----------------------------------------"
 echo "镜像名称: $IMAGE"
 echo "发布版本: $VERSION"
 echo "版本镜像: $VERSION_IMAGE"
+if [[ -n "$PLATFORMS" ]]; then
+    echo "构建平台: $PLATFORMS"
+fi
 if [[ "$TAG_LATEST" == true ]]; then
     echo "latest镜像: $LATEST_IMAGE"
 fi
@@ -250,24 +281,33 @@ else
     "$SCRIPT_DIR/release.sh"
 fi
 
-echo "准备构建镜像: $VERSION_IMAGE"
-docker build -t "$VERSION_IMAGE" .
-
-if [[ "$TAG_LATEST" == true ]]; then
-    echo "准备标记 latest: $LATEST_IMAGE"
-    docker tag "$VERSION_IMAGE" "$LATEST_IMAGE"
-fi
-
-if [[ "$PUSH_IMAGE" == true ]]; then
-    echo "准备推送镜像: $VERSION_IMAGE"
-    docker push "$VERSION_IMAGE"
+if [[ -n "$PLATFORMS" ]]; then
+    echo "准备构建多平台镜像: $VERSION_IMAGE（$PLATFORMS）"
+    BUILD_TAGS=(-t "$VERSION_IMAGE")
+    if [[ "$TAG_LATEST" == true ]]; then
+        BUILD_TAGS+=(-t "$LATEST_IMAGE")
+    fi
+    docker buildx build --platform "$PLATFORMS" "${BUILD_TAGS[@]}" --push .
+else
+    echo "准备构建镜像: $VERSION_IMAGE"
+    docker build -t "$VERSION_IMAGE" .
 
     if [[ "$TAG_LATEST" == true ]]; then
-        echo "准备推送镜像: $LATEST_IMAGE"
-        docker push "$LATEST_IMAGE"
+        echo "准备标记 latest: $LATEST_IMAGE"
+        docker tag "$VERSION_IMAGE" "$LATEST_IMAGE"
     fi
-else
-    echo "已跳过镜像推送"
+
+    if [[ "$PUSH_IMAGE" == true ]]; then
+        echo "准备推送镜像: $VERSION_IMAGE"
+        docker push "$VERSION_IMAGE"
+
+        if [[ "$TAG_LATEST" == true ]]; then
+            echo "准备推送镜像: $LATEST_IMAGE"
+            docker push "$LATEST_IMAGE"
+        fi
+    else
+        echo "已跳过镜像推送"
+    fi
 fi
 
 echo "Docker 发布完成: $VERSION_IMAGE"
