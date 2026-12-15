@@ -115,7 +115,7 @@
 > 支持通过配置的方式与若依框架完成单点登录，可扩展其他框架单点登录
 
 ## docker体验
-访问地址、用户名、密码等参考用户手册说明，仅支持 linux/arm64 架构
+访问地址、用户名、密码等参考用户手册说明。官方镜像目前仅提供 linux/arm64 架构；Linux amd64 环境可参考 CONTRIBUTING.md，使用 `./scripts/dockerRelease.sh --platform linux/amd64` 自行构建。
 
 启动前从受控环境提供 `DATAROOM_RSA_PUBLIC_KEY`（Base64 X.509 公钥）、`DATAROOM_RSA_PRIVATE_KEY`（Base64 PKCS#8 私钥）和 `DATAROOM_ENCRYPTION_KEY`（Base64 编码的 32 字节 AES 密钥）。已有部署迁移时继续使用原 RSA 密钥以读取历史密文；新部署应生成独立密钥。运行 `java -jar dataRoomServer.jar --generateKey` 可生成 RSA 密钥对、JWT 密钥和 AES 密钥，不会启动服务。请分别妥善备份和保管密钥，勿提交到仓库或共享日志。JAR 启动时继承环境变量，Docker 则需显式传入：
 
