@@ -844,6 +844,8 @@ const ComponentLib = defineAsyncComponent(() => import('@/dataRoom/designer/comp
 const ComponentLayer = defineAsyncComponent(() => import('@/dataRoom/designer/components/ComponentLayer.vue'))
 const GlobalVariable = defineAsyncComponent(() => import('@/dataRoom/designer/components/GlobalVariable.vue'))
 const ResourceLib = defineAsyncComponent(() => import('@/dataRoom/designer/components/ResourceLib.vue'))
+const BizLibrary = defineAsyncComponent(() => import('@/dataRoom/biz-component/Library.vue'))
+const bizVisible = ref(false)
 const ControlPanelWrapper = defineAsyncComponent(() => import('@/dataRoom/designer/components/ControlPanel.vue'))
 const VisualScreenControlPanel = defineAsyncComponent(() => import('./ControlPanel.vue'))
 const ContextMenu = defineAsyncComponent(() => import('@/dataRoom/page-designer/ContextMenu.vue'))
@@ -2110,6 +2112,11 @@ onBeforeUnmount(() => {
           </el-tooltip>
         </div>
         <div class="header-action">
+          <el-tooltip content="插入业务组件" placement="bottom">
+            <el-button size="small" :icon="Plus" @click="bizVisible = true">业务组件</el-button>
+          </el-tooltip>
+        </div>
+        <div class="header-action">
           <el-button @click="openGlobalVariable" size="small">变量</el-button>
         </div>
         <div class="header-action">
@@ -2437,6 +2444,7 @@ onBeforeUnmount(() => {
 
   <!-- 素材库（组件自带弹框，用 v-if 控制挂载） -->
   <ResourceLib v-if="resourceLibDialogVisible" @close="resourceLibDialogVisible = false" />
+  <BizLibrary v-if="bizVisible" @close="bizVisible = false" />
 
   <!-- 全局变量（组件自带弹框，用 v-if 控制挂载） -->
   <GlobalVariable v-if="globalVariableDialogVisible" :global-variable="globalVariable" @close="globalVariableDialogVisible = false" />

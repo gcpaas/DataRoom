@@ -86,6 +86,8 @@ const ControlPanel = defineAsyncComponent(() => import('@/dataRoom/page-designer
 const ComponentLib = defineAsyncComponent(() => import('@/dataRoom/designer/components/ComponentLib.vue'))
 const GlobalVariableComponent = defineAsyncComponent(() => import('@/dataRoom/designer/components/GlobalVariable.vue'))
 const ResourceLib = defineAsyncComponent(() => import('@/dataRoom/designer/components/ResourceLib.vue'))
+const BizLibrary = defineAsyncComponent(() => import('@/dataRoom/biz-component/Library.vue'))
+const bizVisible = ref(false)
 const SaveBeforeLeaveDialog = defineAsyncComponent(() => import('@/dataRoom/designer/components/SaveBeforeLeaveDialog.vue'))
 const PageHistoryDialog = defineAsyncComponent(() => import('@/dataRoom/designer/components/PageHistoryDialog.vue'))
 
@@ -932,6 +934,11 @@ onUnmounted(() => {
           </el-tooltip>
         </div>
         <div class="header-action">
+          <el-tooltip content="插入业务组件" placement="bottom">
+            <el-button size="small" :icon="Plus" @click="bizVisible = true">业务组件</el-button>
+          </el-tooltip>
+        </div>
+        <div class="header-action">
           <el-button @click="openGlobalVariable" size="small">变量</el-button>
         </div>
         <div class="header-action">
@@ -1026,6 +1033,7 @@ onUnmounted(() => {
   </div>
   <ComponentLib v-if="componentLibVisible" @close="componentLibVisible = false"></ComponentLib>
   <ResourceLib v-if="resourceLibVisible" ref="resourceLibRef"></ResourceLib>
+  <BizLibrary v-if="bizVisible" @close="bizVisible = false" />
   <GlobalVariableComponent v-if="globalVariableVisible" ref="globalVariableRef" :globalVariable="globalVariable"></GlobalVariableComponent>
   <ContextMenu
     v-if="contextMenuVisible"

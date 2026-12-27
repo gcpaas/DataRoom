@@ -3,6 +3,7 @@ import { shallowRef } from 'vue'
 import { ElSelect, type SelectInstance } from 'element-plus'
 
 defineOptions({ inheritAttrs: false })
+defineProps<{ fontOnly?: boolean }>()
 const selectRef = shallowRef<SelectInstance>()
 
 // 模型、事件、禁用继承及作用域插槽全部交给 ElSelect，避免二次维护状态。
@@ -13,7 +14,7 @@ defineExpose(new Proxy({} as SelectInstance, {
 </script>
 
 <template>
-  <ElSelect ref="selectRef" v-bind="$attrs" class="dr-select-field">
+  <ElSelect ref="selectRef" v-bind="$attrs" class="dr-select-field" :class="{ 'dr-select-field--font-only': fontOnly }">
     <template v-for="(_, name) in $slots" #[name]="scope">
       <slot :name="name" v-bind="scope || {}" />
     </template>
@@ -29,7 +30,9 @@ defineExpose(new Proxy({} as SelectInstance, {
 // 不修改通用颜色变量，避免影响插槽控件及传送到外部的下拉选项。
 .dr-select-field :deep(> .el-select__wrapper) {
   font-size: var(--el-select-font-size);
+}
 
+.dr-select-field:not(.dr-select-field--font-only) :deep(> .el-select__wrapper) {
   &,
   &:hover,
   &.is-focused,

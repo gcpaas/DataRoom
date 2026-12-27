@@ -1,0 +1,18 @@
+<template>
+  <div class="border" :style="{
+    borderColor: options.color,
+    borderWidth: options.width + 'px',
+    borderStyle: options.line,
+    borderRadius: options.radius + 'px',
+    backgroundColor: options.background,
+  }" @click="emit('behavior', 'click', {})"></div>
+</template>
+
+<script setup>
+defineProps(['options', 'rows'])
+const emit = defineEmits(['behavior'])
+</script>
+
+<style scoped>
+.border { width: 100%; height: 100%; box-sizing: border-box; }
+</style>

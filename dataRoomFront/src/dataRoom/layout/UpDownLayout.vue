@@ -65,6 +65,7 @@ onMounted(() => {
         <div class="item" :class="{ active: isMenuActive('/dataRoom/agent') }" @click="jumpMenu('/dataRoom/agent')">智能体</div>
         <div class="item" :class="{ active: isMenuActive('/dataRoom/page') }" @click="jumpMenu('/dataRoom/page/index')">页面设计</div>
         <div class="item" :class="{ active: isMenuActive('/dataRoom/resource') }" @click="jumpMenu('/dataRoom/resource/index')">素材库</div>
+        <div class="item" :class="{ active: isMenuActive('/dataRoom/bizComponent') }" @click="jumpMenu('/dataRoom/bizComponent/index')">业务组件</div>
         <div class="item" :class="{ active: isMenuActive('/dataRoom/dataSource') }" @click="jumpMenu('/dataRoom/dataSource/index')">数据源</div>
         <div class="item" :class="{ active: isMenuActive('/dataRoom/dataset') }" @click="jumpMenu('/dataRoom/dataset/index')">数据集</div>
         <div class="item" :class="{ active: isMenuActive('/dataRoom/map') }" @click="jumpMenu('/dataRoom/map/index')">地图</div>

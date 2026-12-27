@@ -37,6 +37,11 @@ export const appRoutes: RouteRecordRaw[] = [
         component: () => import('@/dataRoom/resource/index.vue'),
       },
       {
+        path: 'bizComponent/index',
+        name: 'bizComponent',
+        component: () => import('@/dataRoom/biz-component/index.vue'),
+      },
+      {
         path: 'dataSource/index',
         name: 'dataSource',
         component: () => import('@/dataRoom/data-source/index.vue'),
@@ -92,6 +97,11 @@ export const appRoutes: RouteRecordRaw[] = [
         redirect: '/dataRoom/console/user',
       },
     ],
+  },
+  {
+    path: '/dataRoom/bizComponentDesigner/:code',
+    name: 'bizComponentDesigner',
+    component: () => import('@/dataRoom/biz-component/Editor.vue'),
   },
   {
     path: '/dataRoom/visualScreenDesigner/:pageCode',

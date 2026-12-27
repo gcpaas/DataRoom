@@ -30,6 +30,7 @@ import DrInputField from './DrInputField.vue'
 import DrSelectField from './DrSelectField.vue'
 import ConfigCollapse, { type ConfigCollapseName } from './ConfigCollapse.vue'
 import ConfigCollapseItem from './ConfigCollapseItem.vue'
+import { useDefinition } from '@/dataRoom/biz-component/useDefinition'
 
 const canvasInst = inject(DrConst.CANVAS_INST) as CanvasInst
 /**
@@ -51,6 +52,7 @@ const activeTab = ref('style')
 // 数据面板默认展开全部分组，允许独立折叠
 const activeDataCollapse = ref<ConfigCollapseName | ConfigCollapseName[]>(['dataset', 'fields', 'params', 'script'])
 const chartConfig = computed(() => chart)
+const { definition: bizDefinition } = useDefinition(() => chart)
 
 /**
  * 位置/尺寸输入框开始编辑时捕获布局快照，提交时对比快照记录历史
@@ -149,9 +151,10 @@ const mockDatasetFieldRows = computed(() => {
  * 根据组件类型获取对应的数据集字段、行为等属性
  */
 const initComponentData = () => {
-  datasetFields.value = getComponentDatasetFields(chart.type)
-  mockDataset.value = getComponentMockDataset(chart.type)
-  behaviors.value = getComponentBehaviors(chart.type)
+  const config = bizDefinition.value?.config
+  datasetFields.value = config?.fields ?? getComponentDatasetFields(chart.type)
+  mockDataset.value = config ? { dataset: config.mock, fields: config.fields.map(({ name }) => ({ name, bindName: name })) } : getComponentMockDataset(chart.type)
+  behaviors.value = config?.events ?? getComponentBehaviors(chart.type)
   customBehaviorMode.value = isCustomBehaviorsComponent(chart.type)
   newBehaviorName.value = ''
   // 加载数据集名称
@@ -406,7 +409,7 @@ const handleFieldChange = (field: ChartDatasetField, newValue: string[]) => {
  * immediate: true 确保首次进入时也会执行
  */
 watch(
-  () => chart.id,
+  [() => chart.id, bizDefinition],
   () => {
     initComponentData()
   },
