@@ -625,7 +625,7 @@ onMounted(() => {
             .card-name {
               flex: 1;
               font-size: 14px;
-              font-weight: 600;
+              font-weight: 400;
               color: var(--el-text-color-primary);
               overflow: hidden;
               text-overflow: ellipsis;
