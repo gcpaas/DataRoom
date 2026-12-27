@@ -4,7 +4,7 @@
     <parent>
         <groupId>com.gccloud.gcpaas</groupId>
         <artifactId>DataRoom</artifactId>
-        <version>3.5.0</version>
+        <version>3.6.0</version>
     </parent>
 
     <artifactId>dataRoomServer</artifactId>
@@ -20,7 +20,7 @@
             <groupId>com.gccloud.gcpaas</groupId>
             <artifactId>dataRoom-script-api</artifactId>
             <!-- script-api 为独立模块（父 POM 是 spring-boot-starter-parent），独立发版，此处固定已安装版本 -->
-            <version>3.5.0</version>
+            <version>3.6.0</version>
         </dependency>
         <!-- 服务端与 AgentScope 客户端共用同一套 MCP SDK / Jackson 2。 -->
         <dependency>
