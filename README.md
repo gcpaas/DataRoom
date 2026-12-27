@@ -73,6 +73,11 @@
 
 ![系统素材.png](doc/image/%E7%B3%BB%E7%BB%9F%E7%B4%A0%E6%9D%90.png)
 
+### 业务组件
+> 支持在线使用高代码开发业务组件，通过低代码方式配置属性、数据集、交互操作
+
+![业务组件开发.png](doc/image/%E4%B8%9A%E5%8A%A1%E7%BB%84%E4%BB%B6%E5%BC%80%E5%8F%91.png)
+
 ### 数据源
 > 支持MySQL、PostgreSQL、Oracle、SQLServer、Doris、达梦、DB2、GBase、PolarDB、H2、GoldenDB、MongoDB、人大金仓、MQTT、万里、ClickHouse、MariaDB、OceanBase、Hive、TDengine、TiDB、StarRocks、Druid、ElasticSearch、Excel、CSV数据源接入；密码采用非对称加密存储
 
