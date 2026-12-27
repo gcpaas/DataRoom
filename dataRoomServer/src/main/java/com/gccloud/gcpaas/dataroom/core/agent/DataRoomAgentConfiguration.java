@@ -7,6 +7,7 @@ import io.agentscope.core.model.Model;
 import io.agentscope.core.permission.PermissionContextState;
 import io.agentscope.core.permission.PermissionMode;
 import io.agentscope.extensions.model.dashscope.DashScopeChatModel;
+import io.agentscope.extensions.model.dashscope.EndpointType;
 import io.agentscope.extensions.model.dashscope.formatter.DashScopeChatFormatter;
 import io.agentscope.extensions.model.openai.OpenAIChatModel;
 import io.agentscope.extensions.model.openai.formatter.OpenAIChatFormatter;
@@ -157,6 +158,7 @@ public class DataRoomAgentConfiguration {
         }
         DashScopeChatModel.Builder builder = DashScopeChatModel.builder()
                 .apiKey(modelConfig.getApiKey())
+                .endpointType(modelConfig.isVisionEnabled() ? EndpointType.MULTIMODAL : EndpointType.AUTO)
                 .modelName(modelConfig.getModelName())
                 .stream(modelConfig.isStream())
                 .enableThinking(modelConfig.isEnableThinking())

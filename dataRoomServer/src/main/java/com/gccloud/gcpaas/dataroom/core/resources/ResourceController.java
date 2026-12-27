@@ -183,6 +183,9 @@ public class ResourceController {
     @RequiresRoles(value = DataRoomRole.DEVELOPER)
     @Operation(summary = "新增", description = "新增素材")
     public Resp<String> insert(@RequestBody ResourceEntity resourceEntity) {
+        if (isPrivatePath(resourceEntity.getPath()) || isPrivatePath(resourceEntity.getThumbnail())) {
+            return Resp.error("素材不能引用私有文件");
+        }
         resourceEntity.setUpdateDate(new Date());
         resourceMapper.insert(resourceEntity);
         return Resp.success(resourceEntity.getId());
@@ -192,6 +195,9 @@ public class ResourceController {
     @RequiresRoles(value = DataRoomRole.DEVELOPER)
     @Operation(summary = "更新", description = "更新素材")
     public Resp<String> update(@RequestBody ResourceEntity resourceEntity) {
+        if (isPrivatePath(resourceEntity.getPath()) || isPrivatePath(resourceEntity.getThumbnail())) {
+            return Resp.error("素材不能引用私有文件");
+        }
         resourceEntity.setUpdateDate(new Date());
         resourceMapper.updateById(resourceEntity);
         return Resp.success(resourceEntity.getId());
@@ -226,6 +232,9 @@ public class ResourceController {
             @RequestParam("id") String id,
             @RequestParam(value = "config", required = false) String config,
             @RequestParam(value = "thumbnail", required = false) String thumbnail) {
+        if (isPrivatePath(thumbnail)) {
+            return Resp.error("素材不能引用私有文件");
+        }
         ResourceEntity entity = resourceMapper.selectById(id);
         if (entity == null) {
             return Resp.error("资源不存在");
@@ -460,6 +469,11 @@ public class ResourceController {
 
     private boolean isS3Storage() {
         return "s3".equalsIgnoreCase(resourceStorageService.getStorageType());
+    }
+
+    // 素材文件代理公开可读，不能借素材元数据将私有附件发布或删除。
+    private boolean isPrivatePath(String key) {
+        return StringUtils.containsIgnoreCase(key, "WEB-INF") || StringUtils.contains(key, "..");
     }
 
     private String buildObjectKey(ResourceType type, String extension) {

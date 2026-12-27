@@ -25,6 +25,8 @@ dataroom:
       provider: openai
       # 模型名称
       model-name: gpt-6-astra
+      # 仅当当前模型和端点支持图片输入时开启，切换纯文本模型时关闭，重启生效
+      vision-enabled: ${DATAROOM_AGENT_VISION_ENABLED:true}
       # API Key 必须通过环境变量注入，禁止填写真实密钥
       api-key: sk-***
       # 模型服务地址
@@ -42,6 +44,7 @@ dataroom:
       - /dataRoom/user/current
       - /dataRoom/mcpToken/add
       - /dataRoom/resource/file/**
+      - /dataRoom/agent/attachment/**
   outboundHttp:
     # 内部目标白名单（字符串列表，默认空，修改后重启）：原 host:port 精确规则保持兼容。
     # regex: 前缀使用 Java 正则完整匹配规范化 host:port 或每个解析 IP:port；IPv6 为 [ip]:port。

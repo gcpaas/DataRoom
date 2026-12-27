@@ -31,6 +31,10 @@ const CARRY_LENGTH = 32
 
 const sanitizingFetch: HttpAgentFetchFn = async (url, requestInit) => {
   const response = await fetch(url, requestInit)
+  if (response.headers.get('content-type')?.includes('application/json')) {
+    const failure = await response.json()
+    throw new Error(failure.message || '对话请求失败')
+  }
   if (!response.body) {
     return response
   }
@@ -80,7 +84,7 @@ export class AgentChatClient {
    * @param text 用户输入
    * @param callbacks 流式事件回调
    */
-  async run(text: string, callbacks: AgentRunCallbacks): Promise<void> {
+  async run(text: string, callbacks: AgentRunCallbacks, attachmentIds?: string[]): Promise<void> {
     const headers: Record<string, string> = {}
     const tokenValue = getCookie()
     if (tokenValue) {
@@ -97,7 +101,7 @@ export class AgentChatClient {
 
     const toolNames = new Map<string, string>()
     await agent.runAgent(
-      { runId: uuidv4() },
+      { runId: uuidv4(), forwardedProps: attachmentIds?.length ? { attachmentIds } : {} },
       {
         onTextMessageContentEvent: ({ event }) => {
           if (event.delta) {

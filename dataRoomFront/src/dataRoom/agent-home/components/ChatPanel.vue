@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import type { ScrollbarInstance } from 'element-plus'
-import { Top, CircleCloseFilled, Plus } from '@element-plus/icons-vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { ElMessage, type ScrollbarInstance } from 'element-plus'
+import { Top, CircleCloseFilled, Plus, Loading } from '@element-plus/icons-vue'
 import userAvatar from '@/dataRoom/assets/xc.png'
 import type { ChatMessage } from '../types'
 import MessageItem from './MessageItem.vue'
@@ -9,18 +9,61 @@ import MessageItem from './MessageItem.vue'
 const props = defineProps<{
   messages: ChatMessage[]
   running: boolean
+  uploading: boolean
+  visionEnabled: boolean
+  threadId: string
   /** 后端配置的大模型名称，展示在输入框底部 */
   modelName?: string
 }>()
 
 const emit = defineEmits<{
-  (e: 'send', text: string): void
+  (e: 'send', text: string, files?: File[]): void
   (e: 'abort'): void
 }>()
 
 const inputText = ref('')
 const listRef = ref<ScrollbarInstance>()
 const textareaRef = ref<HTMLTextAreaElement>()
+const fileInput = ref<HTMLInputElement>()
+const images = ref<{ file: File; url: string }[]>([])
+const previewUrls = computed(() => images.value.map(image => image.url))
+const uploadHint = computed(() => props.visionEnabled ? '添加参考图（PNG、JPEG，最多 3 张，每张 5 MB）' : '图片识别需要开启多模态模型')
+
+const addImages = (files: FileList | null) => {
+  if (!files?.length || props.uploading) return
+  if (!props.visionEnabled) return ElMessage.warning(uploadHint.value)
+  if (images.value.length + files.length > 3) return ElMessage.warning('每次最多发送 3 张参考图')
+  for (const file of files) {
+    if (!['image/png', 'image/jpeg'].includes(file.type) || !file.size || file.size > 5 * 1024 * 1024) {
+      return ElMessage.warning('请选择不超过 5 MB 的 PNG 或 JPEG 图片')
+    }
+  }
+  for (const file of files) images.value.push({ file, url: URL.createObjectURL(file) })
+  focusTextarea()
+}
+
+const handlePaste = (event: ClipboardEvent) => {
+  if (!event.clipboardData?.files.length) return
+  event.preventDefault()
+  addImages(event.clipboardData.files)
+}
+
+const handleFileChange = () => {
+  if (!fileInput.value) return
+  addImages(fileInput.value.files)
+  fileInput.value.value = ''
+}
+
+const removeImage = (index: number) => {
+  const [image] = images.value.splice(index, 1)
+  if (image) URL.revokeObjectURL(image.url)
+}
+
+const releaseImages = () => {
+  images.value.forEach(image => URL.revokeObjectURL(image.url))
+  images.value = []
+}
+onBeforeUnmount(releaseImages)
 
 /**
  * 编辑区高度随内容伸缩：超出输入盒高度时由外层 el-scrollbar 滚动（替换原生滚动条）
@@ -43,6 +86,7 @@ const focusTextarea = () => {
 const MIN_INPUT_HEIGHT = 96
 const MAX_INPUT_HEIGHT = 320
 const inputHeight = ref(120)
+const composerHeight = computed(() => inputHeight.value + (images.value.length ? 78 : 0))
 
 let dragStartY = 0
 let dragStartHeight = 0
@@ -89,15 +133,17 @@ watch(
   { deep: true },
 )
 
-const handleSend = () => {
-  const text = inputText.value.trim()
-  if (!text || props.running) {
-    return
-  }
+const clearDraft = () => {
+  releaseImages()
   inputText.value = ''
-  // 清空后重置编辑区为单行高度
   syncTextareaHeight()
-  emit('send', text)
+}
+defineExpose({ clearDraft })
+
+const handleSend = () => {
+  if (props.running || props.uploading) return
+  const text = inputText.value.trim() || (images.value.length ? '请根据参考图设计可编辑的页面，先给出复刻方案。' : '')
+  if (text) emit('send', text, images.value.map(image => image.file))
 }
 
 const handleKeydown = (event: Event | KeyboardEvent) => {
@@ -124,22 +170,22 @@ const shouldShowAgentHeader = (index: number): boolean => {
 </script>
 
 <template>
-  <section class="chat-panel">
+  <section class="chat-panel" @dragover.prevent @drop.prevent="addImages($event.dataTransfer?.files ?? null)">
     <div class="chat-panel__messages">
       <el-scrollbar ref="listRef" height="100%">
         <!-- 底部内边距随悬浮输入框高度联动，保证最后一条消息不被遮挡 -->
-        <div class="chat-panel__messages-content" :style="{ paddingBottom: `${inputHeight + 36}px` }">
+        <div class="chat-panel__messages-content" :style="{ paddingBottom: `${composerHeight + 36}px` }">
           <div v-if="messages.length === 0" class="chat-panel__welcome">
             <div class="chat-panel__welcome-title">你好，我是 DataRoom 设计助手</div>
             <div class="chat-panel__welcome-desc">描述你想要的数据大屏或仪表盘，我会帮你创建并配置页面；也可以让我修改已有的大屏或创建数据集。</div>
-            <div class="chat-panel__welcome-tips">
+            <div v-if="!images.length && !uploading" class="chat-panel__welcome-tips">
               <div class="chat-panel__welcome-tip" @click="emit('send', '帮我创建一个销售数据大屏')">帮我创建一个销售数据大屏</div>
               <div class="chat-panel__welcome-tip" @click="emit('send', '帮我创建一个设备监控大屏')">帮我创建一个设备监控大屏</div>
               <div class="chat-panel__welcome-tip" @click="emit('send', '帮我生成10条电子产品销售额JSON数据集')">帮我生成10条电子产品销售额JSON数据集</div>
             </div>
           </div>
           <template v-for="(message, index) in messages" :key="message.id">
-            <MessageItem :message="message" />
+            <MessageItem :message="message" :thread-id="threadId" />
             <!-- 回合头部：紧跟用户消息之后、回合内容（文本/工具行）之前，固定显示 Agent 头像与名称 -->
             <div v-if="shouldShowAgentHeader(index)" class="chat-panel__agent-header">
               <img class="chat-panel__agent-avatar" :src="userAvatar" alt="DataRoom" />
@@ -155,13 +201,23 @@ const shouldShowAgentHeader = (index: number): boolean => {
       <div class="chat-panel__drag-handle" title="拖拽调整输入框高度" @mousedown="handleDragStart">
         <span class="chat-panel__drag-bar"></span>
       </div>
-      <div class="chat-panel__input-box" :style="{ height: `${inputHeight}px` }">
+      <div class="chat-panel__input-box" :style="{ height: `${composerHeight}px` }">
+        <div v-if="images.length" class="chat-panel__images">
+          <div v-for="(image, index) in images" :key="image.url" class="chat-panel__image">
+            <el-image :src="image.url" :alt="image.file.name" fit="cover" :preview-src-list="previewUrls" :initial-index="index" preview-teleported />
+            <button type="button" class="chat-panel__remove" :disabled="uploading" :aria-label="`移除参考图 ${index + 1}`" title="移除参考图" @click="removeImage(index)">
+              <el-icon><CircleCloseFilled /></el-icon>
+            </button>
+          </div>
+        </div>
         <!-- 编辑区高度随内容伸缩，超出输入盒时由 el-scrollbar 滚动；点击空白区聚焦 -->
         <div class="chat-panel__editor" @click="focusTextarea">
           <el-scrollbar height="100%">
             <textarea
               ref="textareaRef"
               v-model="inputText"
+              :disabled="uploading"
+              @paste="handlePaste"
               rows="1"
               class="chat-panel__textarea"
               placeholder="描述你的大屏需求，Enter 发送，Shift+Enter 换行"
@@ -171,18 +227,19 @@ const shouldShowAgentHeader = (index: number): boolean => {
           </el-scrollbar>
         </div>
         <div class="chat-panel__input-actions">
-          <!-- 上传文件入口：功能未开放，暂为禁用态 -->
-          <el-tooltip content="文件上传，暂不支持" placement="top">
-            <button type="button" class="chat-panel__icon-button chat-panel__upload" aria-label="文件上传，暂不支持" aria-disabled="true">
+          <input ref="fileInput" hidden type="file" multiple accept="image/png,image/jpeg" @change="handleFileChange" />
+          <el-tooltip :content="uploadHint" placement="top">
+            <button type="button" class="chat-panel__icon-button chat-panel__upload" :aria-label="uploadHint" :aria-disabled="!visionEnabled || uploading" @click="visionEnabled && !uploading && fileInput?.click()">
               <el-icon><Plus /></el-icon>
             </button>
           </el-tooltip>
           <div class="chat-panel__actions-right">
             <span v-if="modelName" class="chat-panel__model-name">{{ modelName }}</span>
-            <button v-if="running" type="button" class="chat-panel__icon-button chat-panel__stop" title="停止" aria-label="停止" @click="emit('abort')">
+            <el-icon v-if="uploading" class="is-loading" aria-label="正在上传参考图"><Loading /></el-icon>
+            <button v-else-if="running" type="button" class="chat-panel__icon-button chat-panel__stop" title="停止" aria-label="停止" @click="emit('abort')">
               <el-icon><CircleCloseFilled /></el-icon>
             </button>
-            <button v-else type="button" class="chat-panel__icon-button chat-panel__send" :disabled="!inputText.trim()" title="发送" aria-label="发送" @click="handleSend">
+            <button v-else type="button" class="chat-panel__icon-button chat-panel__send" :disabled="!inputText.trim() && !images.length" title="发送" aria-label="发送" @click="handleSend">
               <el-icon><Top /></el-icon>
             </button>
           </div>
@@ -392,10 +449,42 @@ const shouldShowAgentHeader = (index: number): boolean => {
     }
   }
 
-  // 上传功能暂未开放，保留提示与悬停反馈
+  &__images {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px 0;
+    flex-shrink: 0;
+  }
+
+  &__image {
+    position: relative;
+    display: grid;
+    grid-template: 64px / minmax(0, 1fr);
+    width: 80px;
+    min-width: 0;
+  }
+
+  &__remove {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    display: flex;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--el-bg-color);
+    color: var(--el-text-color-regular);
+    font-size: 18px;
+    cursor: pointer;
+  }
+
   &__upload {
     color: var(--el-text-color-primary);
-    cursor: not-allowed;
+
+    &[aria-disabled='true'] {
+      color: var(--el-text-color-disabled);
+      cursor: not-allowed;
+    }
 
     &:hover {
       background: var(--el-fill-color);

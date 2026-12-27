@@ -26,6 +26,8 @@ export interface ChatMessage {
   id: string
   role: 'user' | 'assistant' | 'tool'
   content: string
+  /** 仅保存当前任务内的图片编号，不持久化文件内容或临时 URL */
+  attachmentIds?: string[]
   /** 思考过程（可折叠展示） */
   reasoning?: string
   /** 工具名称（role=tool 时存在） */

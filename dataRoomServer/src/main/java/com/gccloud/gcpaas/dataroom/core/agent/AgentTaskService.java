@@ -8,6 +8,7 @@ import com.gccloud.gcpaas.dataroom.core.exception.DataRoomException;
 import com.gccloud.gcpaas.dataroom.core.mapper.AgentTaskMapper;
 import com.gccloud.gcpaas.dataroom.core.shiro.LoginUser;
 import com.gccloud.gcpaas.dataroom.core.util.LoginUserUtils;
+import jakarta.annotation.Resource;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
@@ -19,13 +20,15 @@ import java.util.List;
 @Service
 public class AgentTaskService extends ServiceImpl<AgentTaskMapper, AgentTaskEntity> {
 
+    @Resource
+    private AgentImageStorage imageStorage;
+
     /**
      * 当前用户的任务列表，按更新时间倒序。不返回对话记录正文。
      */
     public List<AgentTaskEntity> listByCurrentUser() {
-        return list(new LambdaQueryWrapper<AgentTaskEntity>()
+        return list(ownedTasks()
                 .select(AgentTaskEntity.class, field -> !"transcript".equals(field.getColumn()))
-                .eq(AgentTaskEntity::getCreateUser, currentAccount())
                 .orderByDesc(AgentTaskEntity::getUpdateDate));
     }
 
@@ -50,9 +53,8 @@ public class AgentTaskService extends ServiceImpl<AgentTaskMapper, AgentTaskEnti
         if (StringUtils.isBlank(threadId)) {
             throw new DataRoomException("threadId不能为空");
         }
-        AgentTaskEntity entity = getOne(new LambdaQueryWrapper<AgentTaskEntity>()
+        AgentTaskEntity entity = getOne(ownedTasks()
                 .eq(AgentTaskEntity::getThreadId, threadId.trim())
-                .eq(AgentTaskEntity::getCreateUser, currentAccount())
                 .last("limit 1"));
         if (entity == null) {
             throw new DataRoomException("任务不存在或不属于当前用户", 404);
@@ -93,14 +95,19 @@ public class AgentTaskService extends ServiceImpl<AgentTaskMapper, AgentTaskEnti
      */
     public void deleteByThreadId(String threadId) {
         AgentTaskEntity owned = getOwnedByThreadId(threadId);
-        removeById(owned.getId());
+        if (removeById(owned.getId())) {
+            imageStorage.deleteImages(owned);
+        }
     }
 
-    private String currentAccount() {
+    private LambdaQueryWrapper<AgentTaskEntity> ownedTasks() {
         LoginUser user = LoginUserUtils.getCurrentUser();
         if (user == null || StringUtils.isBlank(user.getAccount())) {
             throw new DataRoomException("未登录或登录已过期", 401);
         }
-        return user.getAccount();
+        return new LambdaQueryWrapper<AgentTaskEntity>()
+                .eq(AgentTaskEntity::getCreateUser, user.getAccount())
+                .eq(user.getTenantCode() != null, AgentTaskEntity::getTenantCode, user.getTenantCode())
+                .isNull(user.getTenantCode() == null, AgentTaskEntity::getTenantCode);
     }
 }

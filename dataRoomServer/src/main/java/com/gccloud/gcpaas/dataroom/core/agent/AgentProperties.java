@@ -52,6 +52,9 @@ public class AgentProperties {
          */
         private String modelName = "qwen-plus";
 
+        /** 当前模型和兼容端点均支持图片输入时开启，不自动切换模型。 */
+        private boolean visionEnabled;
+
         /**
          * API Key，必须通过环境变量引用配置，例如 ${DASHSCOPE_API_KEY:}
          */

@@ -3,13 +3,21 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Loading, CircleCheck, CircleClose, Tools, ArrowDown, ArrowUp } from '@element-plus/icons-vue'
 import type { ChatMessage } from '../types'
+import { agentApi } from '../api'
 import PageResultCard from './PageResultCard.vue'
 import { renderMarkdown } from '../chat/markdown'
 import { toolDisplayName } from '../chat/tool-names'
 
 const props = defineProps<{
   message: ChatMessage
+  threadId: string
 }>()
+
+const imageUrls = computed(() => {
+  const ids = props.message.attachmentIds
+  if (!Array.isArray(ids)) return []
+  return ids.filter(id => typeof id === 'string').slice(0, 3).map(id => agentApi.imageUrl(props.threadId, id))
+})
 
 const reasoningExpanded = ref(false)
 
@@ -69,6 +77,12 @@ const displayToolName = computed(() => toolDisplayName(props.message.toolName))
   <div class="message-item" :class="`message-item--${message.role}`">
     <!-- 用户消息 -->
     <template v-if="message.role === 'user'">
+      <div v-if="imageUrls.length" class="message-item__images">
+        <el-image v-for="(url, index) in imageUrls" :key="url" :src="url" :alt="`参考图 ${index + 1}`" fit="contain"
+          :preview-src-list="imageUrls" :initial-index="index" preview-teleported loading="lazy">
+          <template #error>参考图不可用</template>
+        </el-image>
+      </div>
       <div class="message-item__bubble message-item__bubble--user">{{ message.content }}</div>
     </template>
 
@@ -126,6 +140,18 @@ const displayToolName = computed(() => toolDisplayName(props.message.toolName))
   &--tool + &--assistant,
   &--tool + &--tool {
     margin-top: -8px;
+  }
+
+  &__images {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 160px);
+    grid-template-rows: 100px;
+    gap: 8px;
+    max-width: 100%;
+    margin-bottom: 8px;
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
   }
 
   &__bubble {

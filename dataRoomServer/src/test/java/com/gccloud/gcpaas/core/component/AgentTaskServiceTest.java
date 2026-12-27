@@ -64,6 +64,7 @@ class AgentTaskServiceTest {
         ReflectionTestUtils.setField(service, "baseMapper", session.getMapper(AgentTaskMapper.class));
         LoginUser principal = new LoginUser();
         principal.setAccount("alice");
+        principal.setTenantCode("tenant-a");
         subject = mock(Subject.class);
         when(subject.getPrincipal()).thenReturn(principal);
         ThreadContext.bind(subject);
@@ -154,6 +155,16 @@ class AgentTaskServiceTest {
             assertThrows(DataRoomException.class, () -> service.saveTranscript(dto));
         }
         assertNull(service.getOwnedByThreadId("thread-1").getTranscript());
+    }
+
+    @Test
+    void rejectsSameAccountFromAnotherTenant() {
+        LoginUser anotherTenant = new LoginUser();
+        anotherTenant.setAccount("alice");
+        anotherTenant.setTenantCode("tenant-b");
+        when(subject.getPrincipal()).thenReturn(anotherTenant);
+        assertThrows(DataRoomException.class, () -> service.getOwnedByThreadId("thread-1"));
+        assertTrue(service.listByCurrentUser().isEmpty());
     }
 
     @Test

@@ -19,6 +19,10 @@ const sidebarCollapsed = ref(false)
 const currentThreadId = ref('')
 const messages = ref<ChatMessage[]>([])
 const running = ref(false)
+const uploading = ref(false)
+const visionEnabled = ref(false)
+const chatPanel = ref<InstanceType<typeof ChatPanel>>()
+let selection = 0
 /** 后端配置的大模型名称，展示在输入框底部 */
 const modelName = ref('')
 
@@ -26,6 +30,7 @@ const loadModelName = async () => {
   try {
     const info = await agentApi.model()
     modelName.value = info.modelName
+    visionEnabled.value = info.visionEnabled
   } catch (error) {
     console.error('加载模型信息失败:', error)
   }
@@ -64,21 +69,26 @@ onMounted(() => {
 })
 
 const handleNewTask = () => {
-  if (running.value) {
+  if (running.value || uploading.value) {
     ElMessage.warning('当前任务正在执行，请先停止')
     return
   }
+  selection++
+  chatPanel.value?.clearDraft()
   currentThreadId.value = ''
   messages.value = []
 }
 
 const handleSelectTask = async (task: AgentTask) => {
-  if (running.value) {
+  if (running.value || uploading.value) {
     ElMessage.warning('当前任务正在执行，请先停止')
     return
   }
+  const requestId = ++selection
   try {
     const detail = await agentTaskApi.detail(task.threadId)
+    if (requestId !== selection) return
+    chatPanel.value?.clearDraft()
     currentThreadId.value = detail.threadId
     messages.value = parseTranscript(detail.transcript)
   } catch (error) {
@@ -112,6 +122,10 @@ const handleDeleteTask = async (task: AgentTask) => {
       cancelButtonText: '取消',
       type: 'warning',
     })
+    if (task.threadId === currentThreadId.value && (running.value || uploading.value)) {
+      ElMessage.warning('请等待当前任务结束再删除')
+      return
+    }
     await agentTaskApi.delete(task.threadId)
     ElMessage.success('已删除')
     if (currentThreadId.value === task.threadId) {
@@ -151,18 +165,40 @@ const parseTranscript = (transcript?: string): ChatMessage[] => {
   }
 }
 
-const handleSend = async (text: string) => {
+const handleSend = async (text: string, files: File[] = []) => {
+  if (running.value || uploading.value) return
+  selection++
   const isNewTask = !currentThreadId.value
-  if (isNewTask) {
-    currentThreadId.value = uuidv4()
+  const threadId = currentThreadId.value || uuidv4()
+  const userMessage: ChatMessage = { id: uuidv4(), role: 'user', content: text }
+  if (files.length) {
+    uploading.value = true
+    try {
+      // 先建档，保证文件从写入起就属于当前用户的任务。
+      if (isNewTask) {
+        await agentTaskApi.create({ threadId, title: text.slice(0, 30) })
+        currentThreadId.value = threadId
+        await loadTasks()
+      }
+      userMessage.attachmentIds = await agentApi.uploadImages(threadId, files)
+      messages.value.push(userMessage)
+      await persistTask(threadId, text, false)
+    } catch {
+      // 请求封装已提示错误，保留文字和本地图片以便重试。
+      return
+    } finally {
+      uploading.value = false
+    }
+  } else {
+    messages.value.push(userMessage)
   }
-  const threadId = currentThreadId.value
-  messages.value.push({ id: uuidv4(), role: 'user', content: text })
+  currentThreadId.value = threadId
+  chatPanel.value?.clearDraft()
+  running.value = true
   // 立即创建回复占位消息：Agent 名称头部与执行状态即时可见，不等首个文本增量
   messages.value.push({ id: uuidv4(), role: 'assistant', content: '' })
   const placeholderIndex = messages.value.length - 1
   let placeholderUsed = false
-  running.value = true
   pendingToolArgs = new Map()
 
   /** AG-UI messageId -> 消息下标：一次运行可能产生多条 assistant 消息（推理-工具-再推理），必须按 messageId 分流 */
@@ -244,7 +280,7 @@ const handleSend = async (text: string) => {
           ? `${current.content}\n执行出错：${message}`
           : `执行出错：${message}`
       },
-    })
+    }, userMessage.attachmentIds)
   } catch (error) {
     // 用户主动停止或网络异常
     const message = error instanceof Error ? error.message : String(error)
@@ -253,7 +289,6 @@ const handleSend = async (text: string) => {
       messages.value[index]!.content = `请求失败：${message}`
     }
   } finally {
-    running.value = false
     for (const index of toolMessageIndexes.values()) {
       const toolMessage = messages.value[index]
       if (toolMessage && toolMessage.toolStatus === 'running') {
@@ -261,7 +296,8 @@ const handleSend = async (text: string) => {
       }
     }
     await Promise.allSettled(pendingFills)
-    await persistTask(threadId, text, isNewTask)
+    await persistTask(threadId, text, isNewTask && !files.length)
+    running.value = false
     await loadTasks()
   }
 }
@@ -331,7 +367,8 @@ const persistTask = async (threadId: string, firstText: string, isNewTask: boole
         </el-icon>
         <span class="agent-home__title" :title="currentTaskTitle">{{ currentTaskTitle }}</span>
       </header>
-      <ChatPanel :messages="messages" :running="running" :model-name="modelName" @send="handleSend" @abort="handleAbort" />
+      <ChatPanel ref="chatPanel" :thread-id="currentThreadId" :messages="messages" :running="running" :uploading="uploading"
+        :vision-enabled="visionEnabled" :model-name="modelName" @send="handleSend" @abort="handleAbort" />
     </div>
   </div>
 </template>

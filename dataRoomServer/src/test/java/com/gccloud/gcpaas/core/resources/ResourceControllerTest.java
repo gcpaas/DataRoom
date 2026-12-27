@@ -30,9 +30,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class ResourceControllerTest {
+
+    @Test
+    void refusesToPublishPrivateAttachmentsThroughMaterialMetadata() {
+        ResourceMapper mapper = mock(ResourceMapper.class);
+        var controller = newController(mapper, new RecordingStorageService("local"));
+        var resource = new ResourceEntity();
+        resource.setPath("WEB-INF/agent-images/task/image.png");
+        assertEquals(500, controller.insert(resource).getCode());
+        resource.setThumbnail("/web-inf/agent-images/task/image.png");
+        resource.setPath(null);
+        assertEquals(500, controller.update(resource).getCode());
+        assertEquals(500, controller.updateModelConfig("id", null, resource.getThumbnail()).getCode());
+        verifyNoInteractions(mapper);
+    }
 
     @Test
     void listExcludesPageCoverResourcesByDefault() {
