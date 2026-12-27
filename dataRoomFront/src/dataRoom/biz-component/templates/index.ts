@@ -15,7 +15,14 @@ export function createTemplate(type: TemplateKey): Definition {
         properties: [
           { group: '边框', key: 'width', label: '边框宽度', type: 'number', value: 2, unit: 'px', pairColor: 'color' },
           { group: '边框', key: 'color', label: '边框颜色', type: 'color', value: color },
-          { group: '边框', key: 'line', label: '线型', type: 'select', value: 'solid', options: ['solid', 'dashed', 'dotted'] },
+          {
+            group: '边框', key: 'line', label: '线型', type: 'select', value: 'solid',
+            options: [
+              { label: '实线', value: 'solid' },
+              { label: '虚线', value: 'dashed' },
+              { label: '点线', value: 'dotted' },
+            ],
+          },
           { group: '边框', key: 'radius', label: '圆角', type: 'number', value: 8, unit: 'px' },
           { group: '边框', key: 'background', label: '背景颜色', type: 'color', value: '' },
         ],

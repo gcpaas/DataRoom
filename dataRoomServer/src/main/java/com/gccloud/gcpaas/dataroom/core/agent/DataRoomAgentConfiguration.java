@@ -58,6 +58,7 @@ public class DataRoomAgentConfiguration {
             "AGENTS.md",
             "skills/page-designer/SKILL.md",
             "skills/dataset/SKILL.md",
+            "skills/biz-component/SKILL.md",
     };
 
     /**

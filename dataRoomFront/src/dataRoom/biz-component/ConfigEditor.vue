@@ -17,12 +17,23 @@ const extensions = [json(), eclipse]
 const text = ref('')
 const error = ref('')
 
-function changeType(p: Config['properties'][number]) {
+type Property = Config['properties'][number]
+function changeType(p: Property) {
   p.value = p.type === 'number' ? 0 : p.type === 'switch' ? false : ''
   delete p.options
   delete p.unit
   delete p.pairColor
-  if (p.type === 'select') p.options = []
+  if (p.type === 'select') p.options = [{ label: '', value: '' }]
+}
+function changeOptionValue(p: Property, index: number, value: string) {
+  const option = p.options?.[index]
+  if (!option) return
+  if (p.value === option.value) p.value = value
+  option.value = value
+}
+function removeOption(p: Property, index: number) {
+  const removed = p.options?.splice(index, 1)[0]
+  if (removed?.value === p.value) p.value = p.options?.[0]?.value ?? ''
 }
 function editJson(mode: '示例数据' | '全部配置') {
   editing.value = mode
@@ -84,12 +95,19 @@ function apply() {
               <el-switch v-else-if="p.type === 'switch'" v-model="p.value" aria-label="默认值" />
               <el-color-picker v-else-if="p.type === 'color'" aria-label="默认值" :model-value="String(p.value)" show-alpha @update:model-value="p.value = $event ?? ''" />
               <DrSelectField v-else-if="p.type === 'select'" v-model="p.value" font-only aria-label="默认值" placeholder="默认选项">
-                <el-option v-for="opt in p.options" :key="opt" :value="opt" />
+                <el-option v-for="(opt, i) in p.options" :key="i" :label="opt.label" :value="opt.value" :disabled="!opt.label.trim() || !opt.value.trim()" />
               </DrSelectField>
               <el-input v-else aria-label="默认值" :model-value="String(p.value)" @update:model-value="p.value = $event" />
             </ConfigField>
-            <ConfigField v-if="p.type === 'select'" label="下拉选项" hint="输入每个选项后按回车。默认值必须是其中一项，源码收到的是选中的字符串。">
-              <DrSelectField v-model="p.options" font-only multiple filterable allow-create default-first-option placeholder="回车添加" aria-label="下拉选项" />
+            <ConfigField v-if="p.type === 'select'" class="select-options" label="下拉选项" hint="名称显示在下拉框中，值传给组件源码。选项值不能重复，修改名称不会影响已保存的值。">
+              <div v-for="(opt, i) in p.options" :key="i" class="option-row">
+                <el-input v-model="opt.label" placeholder="如：实线" :aria-label="`选项 ${i + 1} 名称`"><template #prefix>名称</template></el-input>
+                <el-input :model-value="opt.value" placeholder="如：solid" :aria-label="`选项 ${i + 1} 值`" @update:model-value="changeOptionValue(p, i, $event)">
+                  <template #prefix>值</template>
+                </el-input>
+                <el-button link :icon="Delete" :aria-label="`删除选项 ${i + 1}`" title="删除选项" @click="removeOption(p, i)" />
+              </div>
+              <el-button class="config-panel-text" link type="primary" :icon="Plus" @click="p.options?.push({ label: '', value: '' })">添加选项</el-button>
             </ConfigField>
             <template v-if="p.type === 'number'">
               <ConfigField label="显示单位" hint="仅作为数字输入框的后缀，源码收到的仍是数字，不包含单位。">
@@ -229,6 +247,16 @@ function apply() {
 }
 .event .entry {
   margin-bottom: 10px;
+}
+.select-options {
+  grid-column: 1 / -1;
+}
+.option-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 .rules {
   display: flex;

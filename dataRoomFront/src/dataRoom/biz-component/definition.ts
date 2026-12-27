@@ -5,6 +5,14 @@ const key = z
   .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/, '标识须使用英文字母、数字或下划线，不能以数字开头')
   .refine((value) => !(value in Object.prototype) && value !== 'prototype', '保留标识不可使用')
 const label = z.string().trim().min(1)
+// 旧版下拉选项只有字符串，读取时补齐显示名称，保留画布已保存的值。
+const selectOption = z.preprocess(
+  (option) => (typeof option === 'string' ? { label: option, value: option } : option),
+  z.object({
+    label: z.string().trim().min(1, '请填写选项名称'),
+    value: z.string().refine((value) => value.trim().length > 0, '请填写选项值'),
+  }),
+)
 const property = z
   .object({
     key,
@@ -12,12 +20,12 @@ const property = z
     group: label.default('基础样式'),
     type: z.enum(['text', 'number', 'color', 'switch', 'select']),
     value: z.union([z.string(), z.number(), z.boolean()]),
-    options: z.array(z.string()).optional(),
+    options: z.array(selectOption).refine((items) => new Set(items.map((item) => item.value)).size === items.length, '选项值不能重复').optional(),
     unit: z.string().optional(),
     pairColor: key.optional(),
   })
   .refine((p) => typeof p.value === (p.type === 'number' ? 'number' : p.type === 'switch' ? 'boolean' : 'string'), '默认值类型不匹配')
-  .refine((p) => p.type !== 'select' || p.options?.includes(String(p.value)), '默认值必须属于选项')
+  .refine((p) => p.type !== 'select' || p.options?.some((option) => option.value === p.value), '默认值必须属于选项')
 
 export const configSchema = z
   .object({
@@ -39,7 +47,7 @@ export function withDefaults(config: Config, overrides: Values = {}): Values {
   return Object.fromEntries(
     config.properties.map((p) => {
       const value = overrides[p.key]
-      const valid = typeof value === typeof p.value && (p.type !== 'select' || p.options?.includes(String(value)))
+      const valid = typeof value === typeof p.value && (p.type !== 'select' || p.options?.some((option) => option.value === value))
       return [p.key, valid ? value! : p.value]
     }),
   )

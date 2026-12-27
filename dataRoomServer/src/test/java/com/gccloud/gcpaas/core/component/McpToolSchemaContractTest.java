@@ -7,6 +7,7 @@ import com.gccloud.gcpaas.dataroom.core.entity.BaseEntity;
 import com.gccloud.gcpaas.dataroom.core.entity.DatasetEntity;
 import com.gccloud.gcpaas.dataroom.core.entity.PageEntity;
 import com.gccloud.gcpaas.dataroom.core.entity.PageStageEntity;
+import com.gccloud.gcpaas.dataroom.core.mcp.BizComponentMcpToolService;
 import com.gccloud.gcpaas.dataroom.core.mcp.McpToolSchema;
 import com.gccloud.gcpaas.dataroom.core.dataset.DatasetController;
 import com.gccloud.gcpaas.dataroom.core.constant.DatasetType;
@@ -40,7 +41,7 @@ class McpToolSchemaContractTest {
 
     @Test
     void mcpToolSchemasDoNotContainRefs() {
-        List<McpToolBinding> callbacks = McpToolBinding.from(new DatasetController(), new PageController());
+        List<McpToolBinding> callbacks = toolBindings();
         assertTrue(callbacks.size() > 0, "应存在MCP工具");
         for (McpToolBinding callback : callbacks) {
             String schema = MAPPER.valueToTree(callback.tool().inputSchema()).toString();
@@ -48,6 +49,20 @@ class McpToolSchemaContractTest {
             assertFalse(schema.contains("$ref"), callback.tool().name() + " 的 schema 仍包含 $ref");
             assertFalse(schema.contains("$defs"), callback.tool().name() + " 的 schema 仍包含 $defs");
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"createBizComponent", "updateBizComponent"})
+    void bizComponentToolsRequireFullDraftAndNeverOfferPublish(String toolName) throws Exception {
+        JsonNode schema = MAPPER.readTree(toolSchema(toolName));
+        var expected = "createBizComponent".equals(toolName) ? Set.of("name", "parentCode", "draft")
+                : Set.of("code", "revision", "draft");
+        assertEquals(expected, requiredFields(schema));
+        assertFalse(schema.path("properties").has("publish"));
+        JsonNode draft = schema.path("properties").path("draft");
+        assertEquals(Set.of("source", "config"), requiredFields(draft));
+        assertEquals("string", draft.path("properties").path("source").path("type").asText());
+        assertEquals("object", draft.path("properties").path("config").path("type").asText());
     }
 
     @ParameterizedTest
@@ -250,9 +265,12 @@ class McpToolSchemaContractTest {
         assertFalse(item.has("$ref"), "引用未被移除");
     }
 
+    private List<McpToolBinding> toolBindings() {
+        return McpToolBinding.from(new DatasetController(), new PageController(), new BizComponentMcpToolService(null));
+    }
+
     private String toolSchema(String toolName) {
-        List<McpToolBinding> callbacks = McpToolBinding.from(new DatasetController(), new PageController());
-        for (McpToolBinding callback : callbacks) {
+        for (McpToolBinding callback : toolBindings()) {
             if (toolName.equals(callback.tool().name())) {
                 return MAPPER.valueToTree(callback.tool().inputSchema()).toString();
             }

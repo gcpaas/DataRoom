@@ -78,7 +78,7 @@ function update(field: Property, value: Property['value']) {
               />
               <el-switch v-else-if="field.type === 'switch'" :model-value="options[field.key]" :aria-label="field.label" @update:model-value="update(field, $event)" />
               <DrSelectField v-else-if="field.type === 'select'" :model-value="options[field.key]" :aria-label="field.label" @update:model-value="update(field, $event)">
-                <el-option v-for="option in field.options" :key="option" :value="option" :label="option" />
+                <el-option v-for="option in field.options" :key="option.value" :value="option.value" :label="option.label" />
               </DrSelectField>
               <DrInputField v-else :model-value="String(options[field.key])" :aria-label="field.label" @update:model-value="update(field, $event)" />
             </DrFieldRow>

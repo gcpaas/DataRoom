@@ -1,6 +1,7 @@
 package com.gccloud.gcpaas.dataroom.core.config;
 
 import com.gccloud.gcpaas.dataroom.core.dataset.DatasetController;
+import com.gccloud.gcpaas.dataroom.core.mcp.BizComponentMcpToolService;
 import com.gccloud.gcpaas.dataroom.core.mcp.ChartComponentMcpToolService;
 import com.gccloud.gcpaas.dataroom.core.mcp.McpToolBinding;
 import com.gccloud.gcpaas.dataroom.core.mcp.PageConfigMcpToolService;
@@ -47,8 +48,9 @@ public class DataRoomMcpConfiguration {
     @Bean(destroyMethod = "close")
     McpSyncServer mcpServer(HttpServletStreamableServerTransportProvider transport, DatasetController datasets,
                             PageController pages, ChartComponentMcpToolService components,
-                            PageConfigMcpToolService pageConfig, ResourceController resources) {
-        var tools = McpToolBinding.from(datasets, pages, components, pageConfig, resources).stream()
+                            PageConfigMcpToolService pageConfig, ResourceController resources,
+                            BizComponentMcpToolService bizComponents) {
+        var tools = McpToolBinding.from(datasets, pages, components, pageConfig, resources, bizComponents).stream()
                 .map(DataRoomMcpConfiguration::toolSpecification).toList();
         String version = Objects.toString(DataRoomMcpConfiguration.class.getPackage().getImplementationVersion(), "dev");
         return McpServer.sync(transport).serverInfo("dataroom-mcp-server", version).tools(tools).build();
